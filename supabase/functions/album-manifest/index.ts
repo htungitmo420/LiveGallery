@@ -91,6 +91,7 @@ interface FrameRow {
   description: string | null
   config: Record<string, unknown> | null
   asset_path: string | null
+  category?: string | null
   layout_id: string | null
   asset_width: number | null
   asset_height: number | null
@@ -102,6 +103,7 @@ interface FrameCatalogItem {
   description: string
   config: Record<string, unknown>
   assetUrl: string | null
+  category: string
   layoutId: string | null
   assetWidth: number | null
   assetHeight: number | null
@@ -127,11 +129,19 @@ async function getFramesCatalog(config: SupabaseRestConfig): Promise<FrameCatalo
   }
 
   inFlightFramesCatalog = (async () => {
-    const result = await postgrestSelect<FrameRow[]>(
+    let result = await postgrestSelect<FrameRow[]>(
       config,
       'photobooth_frames',
-      'select=id,name,description,config,asset_path,layout_id,asset_width,asset_height&is_published=eq.true&order=sort_order.asc,name.asc',
+      'select=id,name,description,config,asset_path,category,layout_id,asset_width,asset_height&is_published=eq.true&order=sort_order.asc,name.asc',
     )
+    if (result.error) {
+      // Fallback before the category column migration is pushed.
+      result = await postgrestSelect<FrameRow[]>(
+        config,
+        'photobooth_frames',
+        'select=id,name,description,config,asset_path,layout_id,asset_width,asset_height&is_published=eq.true&order=sort_order.asc,name.asc',
+      )
+    }
     if (result.error) {
       console.error('Frame catalog lookup failed')
       return []
@@ -144,6 +154,7 @@ async function getFramesCatalog(config: SupabaseRestConfig): Promise<FrameCatalo
       assetUrl: row.asset_path
         ? buildStoragePublicUrl(config, 'photobooth-frames', row.asset_path)
         : null,
+      category: row.category === 'cultural-festival' ? 'cultural-festival' : '20-10',
       layoutId: row.layout_id ?? null,
       assetWidth: row.asset_width ?? null,
       assetHeight: row.asset_height ?? null,

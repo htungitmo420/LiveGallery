@@ -15,8 +15,10 @@ import { fetchDiyCatalog } from '../lib/diy/catalog'
 import { canvasToJpegBlob, composeDiyStrip } from '../lib/diy/compose'
 import {
   DIY_FILTERS,
+  DIY_FRAME_CATEGORIES,
   DIY_LAYOUTS,
   FALLBACK_DIY_FRAMES,
+  filterFramesByCategory,
   filterFramesForLayout,
   getDiyLayoutById,
 } from '../lib/diy/geometry'
@@ -24,6 +26,7 @@ import type {
   DiyCatalog,
   DiyFilterId,
   DiyFrame,
+  DiyFrameCategory,
   DiyLayoutId,
   DiyLocalPhoto,
 } from '../lib/diy/types'
@@ -66,6 +69,7 @@ export function DiyPhotoboothStudio({ theme, onToggleTheme, onBackHome }: Props)
   })
   const [loadingCatalog, setLoadingCatalog] = useState(true)
   const [layoutId, setLayoutId] = useState<DiyLayoutId>('strip4')
+  const [frameCategory, setFrameCategory] = useState<'all' | DiyFrameCategory>('20-10')
   const [selectedFrameId, setSelectedFrameId] = useState<string>('')
   const [filter, setFilter] = useState<DiyFilterId>('original')
   const [caption, setCaption] = useState('KHOẢNH KHẮC')
@@ -84,13 +88,20 @@ export function DiyPhotoboothStudio({ theme, onToggleTheme, onBackHome }: Props)
   const stripUrlRef = useRef<string | null>(null)
 
   const layout = useMemo(() => getDiyLayoutById(layoutId), [layoutId])
-  const visibleFrames = useMemo(
+  const layoutFrames = useMemo(
     () => filterFramesForLayout(catalog.frames, layoutId),
     [catalog.frames, layoutId],
   )
+  const visibleFrames = useMemo(
+    () => filterFramesByCategory(layoutFrames, frameCategory),
+    [frameCategory, layoutFrames],
+  )
   const activeFrame = useMemo(
-    () => visibleFrames.find((frame) => frame.id === selectedFrameId) ?? visibleFrames[0],
-    [selectedFrameId, visibleFrames],
+    () =>
+      layoutFrames.find((frame) => frame.id === selectedFrameId)
+      ?? visibleFrames[0]
+      ?? layoutFrames[0],
+    [layoutFrames, selectedFrameId, visibleFrames],
   )
   const activeSlots = useMemo(
     () => Array.from({ length: layout.slots }, (_, index) => photos[index] ?? null),
@@ -575,46 +586,64 @@ export function DiyPhotoboothStudio({ theme, onToggleTheme, onBackHome }: Props)
               </span>
             </div>
 
-            <div className="diy-frame-grid">
-              {visibleFrames.map((frame) => {
-                const isSelected = activeFrame.id === frame.id
-                const label = getFrameLabel(frame)
-                return (
-                  <button
-                    aria-pressed={isSelected}
-                    className={isSelected ? 'diy-frame-option selected' : 'diy-frame-option'}
-                    key={frame.id}
-                    onClick={() => setSelectedFrameId(frame.id)}
-                    type="button"
-                  >
-                    <span
-                      className="diy-frame-option__swatch"
-                      style={frame.assetUrl ? undefined : {
-                        background: frame.config.background,
-                        borderColor: frame.config.accent,
-                      }}
-                    >
-                      {frame.assetUrl ? (
-                        <img
-                          alt=""
-                          crossOrigin="anonymous"
-                          decoding="async"
-                          loading="lazy"
-                          src={frame.assetUrl}
-                        />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="diy-frame-option__mock"
-                          style={{ borderColor: frame.config.accent }}
-                        />
-                      )}
-                    </span>
-                    <span className="diy-frame-option__name">{label}</span>
-                  </button>
-                )
-              })}
+            <div className="diy-frame-categories" role="group" aria-label={messages.diy.frameCategoriesAria}>
+              {DIY_FRAME_CATEGORIES.map((category) => (
+                <button
+                  aria-pressed={frameCategory === category}
+                  className={frameCategory === category ? 'selected' : ''}
+                  key={category}
+                  onClick={() => setFrameCategory(category)}
+                  type="button"
+                >
+                  {messages.diy.frameCategories[category]}
+                </button>
+              ))}
             </div>
+
+            {visibleFrames.length === 0 ? (
+              <p className="diy-frame-empty">{messages.diy.emptyFrameCategory}</p>
+            ) : (
+              <div className="diy-frame-grid">
+                {visibleFrames.map((frame) => {
+                  const isSelected = activeFrame.id === frame.id
+                  const label = getFrameLabel(frame)
+                  return (
+                    <button
+                      aria-pressed={isSelected}
+                      className={isSelected ? 'diy-frame-option selected' : 'diy-frame-option'}
+                      key={frame.id}
+                      onClick={() => setSelectedFrameId(frame.id)}
+                      type="button"
+                    >
+                      <span
+                        className="diy-frame-option__swatch"
+                        style={frame.assetUrl ? undefined : {
+                          background: frame.config.background,
+                          borderColor: frame.config.accent,
+                        }}
+                      >
+                        {frame.assetUrl ? (
+                          <img
+                            alt=""
+                            crossOrigin="anonymous"
+                            decoding="async"
+                            loading="lazy"
+                            src={frame.assetUrl}
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="diy-frame-option__mock"
+                            style={{ borderColor: frame.config.accent }}
+                          />
+                        )}
+                      </span>
+                      <span className="diy-frame-option__name">{label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
 
             {/* Step 4: Color filter */}
             <div className="decor-section-title">

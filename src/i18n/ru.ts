@@ -232,6 +232,13 @@ export const ruMessages: GalleryMessages = {
     moveRightAria: (num) => `Переместить фото ${num} вправо`,
     removeSlotAria: (num) => `Удалить фото ${num}`,
     stepFramesTitle: '3. Выберите рамку',
+    frameCategoriesAria: 'Коллекции рамок',
+    emptyFrameCategory: 'В разделе «Фестиваль культур» пока нет рамок. Переключитесь на 20/10.',
+    frameCategories: {
+      all: 'Все',
+      '20-10': '20/10',
+      'cultural-festival': 'Фестиваль культур',
+    },
     framesRemoteTag: 'Каталог рамок',
     framesBuiltinTag: 'Базовые',
     loadingFrames: 'Загружаем рамки фотобудки...',

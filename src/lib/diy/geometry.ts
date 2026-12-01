@@ -1,4 +1,10 @@
-import type { DiyFilterId, DiyFrame, DiyLayout, DiyLayoutId, DiySlotRect } from './types'
+import type { DiyFilterId, DiyFrame, DiyFrameCategory, DiyLayout, DiyLayoutId, DiySlotRect } from './types'
+
+export const DIY_FRAME_CATEGORIES: readonly ('all' | DiyFrameCategory)[] = [
+  'all',
+  '20-10',
+  'cultural-festival',
+]
 
 export const DIY_FRAME_TARGET_PIXELS = 3_000_000
 
@@ -24,6 +30,7 @@ export const FALLBACK_DIY_FRAMES: readonly DiyFrame[] = [
     name: 'Classic White',
     description: 'Archival white print with crisp dark border',
     config: { background: '#ffffff', accent: '#171412', textColor: '#171412', radius: 20 },
+    category: '20-10',
     source: 'builtin',
   },
   {
@@ -31,6 +38,7 @@ export const FALLBACK_DIY_FRAMES: readonly DiyFrame[] = [
     name: '35mm Noir',
     description: 'Matte darkroom black with warm Kodak gold accent',
     config: { background: '#141311', accent: '#e5a93c', textColor: '#f3efe6', radius: 14 },
+    category: '20-10',
     source: 'builtin',
   },
   {
@@ -38,6 +46,7 @@ export const FALLBACK_DIY_FRAMES: readonly DiyFrame[] = [
     name: 'Archival Cream',
     description: 'Warm matte film paper with cocoa frame accent',
     config: { background: '#f6efe3', accent: '#6d4c3d', textColor: '#2d211b', radius: 18 },
+    category: '20-10',
     source: 'builtin',
   },
 ]
@@ -181,11 +190,18 @@ export function detectTransparentSlots(
 
 export function slotsMatchLayout(slots: DiySlotRect[], layout: DiyLayout): boolean {
   if (slots.length !== layout.slots) return false
+  const centerX = (slot: DiySlotRect) => slot.x + slot.width / 2
   const centerY = (slot: DiySlotRect) => slot.y + slot.height / 2
   const sameRow = (a: DiySlotRect, b: DiySlotRect) =>
     Math.abs(centerY(a) - centerY(b)) < Math.min(a.height, b.height) * 0.35
+  const sameCol = (a: DiySlotRect, b: DiySlotRect) =>
+    Math.abs(centerX(a) - centerX(b)) < Math.min(a.width, b.width) * 0.35
   if (layout.kind === 'strip') {
-    return slots.every((slot, index) => index === 0 || !sameRow(slots[index - 1], slot))
+    const isVerticalStrip = slots.every((slot, index) => index === 0 || !sameRow(slots[index - 1], slot))
+    const isHorizontalStrip = slots.every(
+      (slot, index) => index === 0 || (sameRow(slots[index - 1], slot) && !sameCol(slots[index - 1], slot)),
+    )
+    return isVerticalStrip || isHorizontalStrip
   }
   if (layout.kind === 'polaroid') return slots.length === 1
   return sameRow(slots[0], slots[1]) && sameRow(slots[2], slots[3]) && !sameRow(slots[1], slots[2])
@@ -194,4 +210,12 @@ export function slotsMatchLayout(slots: DiySlotRect[], layout: DiyLayout): boole
 export function filterFramesForLayout(frames: readonly DiyFrame[], layoutId: DiyLayoutId): DiyFrame[] {
   const matching = frames.filter((frame) => !frame.layoutId || frame.layoutId === layoutId)
   return matching.length > 0 ? matching : [...FALLBACK_DIY_FRAMES]
+}
+
+export function filterFramesByCategory(
+  frames: readonly DiyFrame[],
+  category: 'all' | DiyFrameCategory,
+): DiyFrame[] {
+  if (category === 'all') return [...frames]
+  return frames.filter((frame) => (frame.category ?? '20-10') === category)
 }

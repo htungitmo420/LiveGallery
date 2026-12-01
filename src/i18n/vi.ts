@@ -232,6 +232,13 @@ export const viMessages: GalleryMessages = {
     moveRightAria: (num) => `Chuyển ảnh ${num} sang phải`,
     removeSlotAria: (num) => `Xóa ảnh vị trí ${num}`,
     stepFramesTitle: '3. Chọn khung ảnh',
+    frameCategoriesAria: 'Chủ đề khung ảnh',
+    emptyFrameCategory: 'Chưa có khung trong mục Lễ hội văn hóa. Bạn hãy chọn tạm mục 20/10 nhé.',
+    frameCategories: {
+      all: 'Tất cả',
+      '20-10': '20/10',
+      'cultural-festival': 'Lễ hội văn hóa',
+    },
     framesRemoteTag: 'Kho khung',
     framesBuiltinTag: 'Có sẵn',
     loadingFrames: 'Đang tải kho khung photobooth...',

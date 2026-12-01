@@ -232,6 +232,13 @@ export const enMessages: GalleryMessages = {
     moveRightAria: (num) => `Move photo ${num} later`,
     removeSlotAria: (num) => `Remove photo ${num}`,
     stepFramesTitle: '3. Choose frame',
+    frameCategoriesAria: 'Frame collections',
+    emptyFrameCategory: 'No Cultural Festival frames yet. Switch to 20/10 to pick a frame.',
+    frameCategories: {
+      all: 'All',
+      '20-10': '20/10',
+      'cultural-festival': 'Cultural Festival',
+    },
     framesRemoteTag: 'Booth library',
     framesBuiltinTag: 'Built-in',
     loadingFrames: 'Loading photobooth frames...',

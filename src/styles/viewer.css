@@ -283,8 +283,11 @@
 }
 .viewer__media--video {
   border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-print);
+  height: auto;
   max-height: 100%;
   max-width: 100%;
+  width: auto;
 }
 
 .viewer__topbar {

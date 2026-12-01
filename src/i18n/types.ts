@@ -1,5 +1,5 @@
 import type { CollagePattern, StickerCategory } from '../decor'
-import type { DiyFilterId, DiyLayoutId } from '../lib/diy/types'
+import type { DiyFilterId, DiyFrameCategory, DiyLayoutId } from '../lib/diy/types'
 
 export type Locale = 'vi' | 'en' | 'ru'
 
@@ -237,6 +237,9 @@ export interface GalleryMessages {
     moveRightAria: (num: string) => string
     removeSlotAria: (num: string) => string
     stepFramesTitle: string
+    frameCategoriesAria: string
+    emptyFrameCategory: string
+    frameCategories: Record<'all' | DiyFrameCategory, string>
     framesRemoteTag: string
     framesBuiltinTag: string
     loadingFrames: string

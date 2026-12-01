@@ -4,6 +4,8 @@ export type DiyLayoutId = 'strip3' | 'strip4' | 'grid4' | 'polaroid'
 
 export type DiyFilterId = 'original' | 'mono' | 'warm' | 'cool' | 'vintage' | 'soft'
 
+export type DiyFrameCategory = '20-10' | 'cultural-festival'
+
 export interface DiyLayout {
   id: DiyLayoutId
   slots: number
@@ -25,6 +27,7 @@ export interface DiyFrame {
   description: string
   config: DiyFrameConfig
   assetUrl?: string
+  category?: DiyFrameCategory
   layoutId?: DiyLayoutId
   assetWidth?: number
   assetHeight?: number

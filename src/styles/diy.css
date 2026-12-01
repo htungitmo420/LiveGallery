@@ -290,6 +290,43 @@
   color: var(--danger-ink);
 }
 
+.diy-frame-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.diy-frame-categories button {
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 34px;
+  padding: 0 11px;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.diy-frame-categories button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.diy-frame-categories button.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.diy-frame-empty {
+  background: var(--bg);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0;
+  padding: 10px 12px;
+}
+
 .diy-frame-grid {
   display: grid;
   gap: 7px;

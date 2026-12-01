@@ -8,6 +8,7 @@ import {
   DIY_FRAME_TARGET_PIXELS,
   FALLBACK_DIY_FRAMES,
   detectTransparentSlots,
+  filterFramesByCategory,
   filterFramesForLayout,
   getDiyFrameSize,
   getDiyLayoutById,
@@ -108,6 +109,17 @@ describe('DIY photobooth geometry & cutout detection', () => {
     expect(gridSlots).toHaveLength(4)
     expect(slotsMatchLayout(gridSlots, getDiyLayoutById('grid4'))).toBe(true)
     expect(slotsMatchLayout(gridSlots, getDiyLayoutById('strip4'))).toBe(false)
+
+    const horizontalPixels = makeFrameBitmap(300, 100, [
+      { x: 12, y: 18, w: 60, h: 56 },
+      { x: 84, y: 18, w: 60, h: 56 },
+      { x: 156, y: 18, w: 60, h: 56 },
+      { x: 228, y: 18, w: 60, h: 56 },
+    ])
+    const horizontalSlots = detectTransparentSlots(horizontalPixels, 300, 100, 4)
+    expect(horizontalSlots).toHaveLength(4)
+    expect(slotsMatchLayout(horizontalSlots, getDiyLayoutById('strip4'))).toBe(true)
+    expect(slotsMatchLayout(horizontalSlots, getDiyLayoutById('grid4'))).toBe(false)
   })
 
   it('filters frames by layoutId while preserving universal built-in frames', () => {
@@ -139,6 +151,34 @@ describe('DIY photobooth geometry & cutout detection', () => {
     expect(strip4Frames.some((f) => f.id === 'film-strip4')).toBe(true)
     expect(strip4Frames.some((f) => f.id === 'film-strip3')).toBe(false)
     expect(strip4Frames.some((f) => f.id === 'paper')).toBe(true)
+    expect(strip4Frames.find((f) => f.id === 'film-strip4')?.category).toBe('20-10')
+  })
+
+  it('groups legacy frames under 20-10 and filters cultural-festival frames cleanly', () => {
+    const catalog = parseDiyCatalogPayload({
+      frames: [
+        {
+          id: 'legacy-20-10',
+          name: 'Memories',
+          layoutId: 'strip4',
+          config: {},
+        },
+        {
+          id: 'festival-lotus',
+          name: 'Hoa Sen · 4 ảnh',
+          category: 'cultural-festival',
+          layoutId: 'strip4',
+          config: {},
+        },
+      ],
+      decor: { stickers: [], backgrounds: [] },
+    })
+
+    const strip4Frames = filterFramesForLayout(catalog.frames, 'strip4')
+    expect(filterFramesByCategory(strip4Frames, '20-10').map((f) => f.id)).toContain('legacy-20-10')
+    expect(filterFramesByCategory(strip4Frames, '20-10').map((f) => f.id)).not.toContain('festival-lotus')
+    expect(filterFramesByCategory(strip4Frames, 'cultural-festival').map((f) => f.id)).toEqual(['festival-lotus'])
+    expect(filterFramesByCategory(strip4Frames, 'all').map((f) => f.id)).toContain('festival-lotus')
   })
 })
 

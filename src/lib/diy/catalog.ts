@@ -5,7 +5,7 @@ import {
   type GalleryStickerAsset,
 } from '../gallery'
 import { FALLBACK_DIY_FRAMES } from './geometry'
-import type { DiyCatalog, DiyFrame, DiyFrameConfig, DiyLayoutId } from './types'
+import type { DiyCatalog, DiyFrame, DiyFrameCategory, DiyFrameConfig, DiyLayoutId } from './types'
 
 const CATALOG_CACHE_KEY = 'livegallery-diy-catalog-v1'
 const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000
@@ -41,6 +41,10 @@ function parseFrameConfig(raw: unknown): DiyFrameConfig {
     ? record.radius
     : 20
   return { background, accent, textColor, radius }
+}
+
+function parseFrameCategory(raw: unknown): DiyFrameCategory {
+  return raw === 'cultural-festival' ? 'cultural-festival' : '20-10'
 }
 
 function parseLayoutId(raw: unknown): DiyLayoutId | undefined {
@@ -89,6 +93,7 @@ export function parseDiyCatalogPayload(payload: unknown): DiyCatalog {
       description: typeof row.description === 'string' ? row.description.trim() : '',
       config: parseFrameConfig(row.config),
       assetUrl: rawUrl || undefined,
+      category: parseFrameCategory(row.category),
       layoutId: parseLayoutId(row.layoutId),
       assetWidth: positiveInt(row.assetWidth),
       assetHeight: positiveInt(row.assetHeight),
@@ -184,11 +189,17 @@ async function fetchDirectPostgrestCatalog(): Promise<DiyCatalog | null> {
   }
 
   try {
-    const [framesRes, stickersRes, backgroundsRes] = await Promise.all([
-      fetch(
+    let framesRes = await fetch(
+      `${base}/rest/v1/photobooth_frames?select=id,name,description,config,asset_path,category,layout_id,asset_width,asset_height&is_published=eq.true&order=sort_order.asc,name.asc`,
+      { headers },
+    )
+    if (!framesRes.ok) {
+      framesRes = await fetch(
         `${base}/rest/v1/photobooth_frames?select=id,name,description,config,asset_path,layout_id,asset_width,asset_height&is_published=eq.true&order=sort_order.asc,name.asc`,
         { headers },
-      ),
+      )
+    }
+    const [stickersRes, backgroundsRes] = await Promise.all([
       fetch(
         `${base}/rest/v1/photobooth_stickers?select=id,name,category,asset_path&is_published=eq.true&order=sort_order.asc`,
         { headers },
@@ -209,6 +220,7 @@ async function fetchDirectPostgrestCatalog(): Promise<DiyCatalog | null> {
           name: row.name,
           description: row.description,
           config: row.config,
+          category: row.category,
           assetUrl: typeof row.asset_path === 'string' && row.asset_path
             ? buildPublicStorageUrl(base, 'photobooth-frames', row.asset_path)
             : null,
