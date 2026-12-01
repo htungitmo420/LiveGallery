@@ -361,7 +361,7 @@ export function AlbumViewer({
   }
 
   return (
-    <div className="gallery">
+    <div className="gallery gallery--album">
       <header className="gallery__header">
         <div className="gallery__brand-group">
           <BrandLogo compact />
@@ -373,7 +373,7 @@ export function AlbumViewer({
           <ThemeToggleButton compact onToggle={onToggleTheme} theme={theme} />
           <button
             aria-label={messages.viewer.decorateAria}
-            className="icon-button icon-button--decor"
+            className="icon-button icon-button--decor gallery__decor-desktop"
             onClick={() => setDecorating(true)}
             onFocus={() => void loadDecorStudio()}
             onPointerEnter={() => void loadDecorStudio()}
@@ -422,6 +422,17 @@ export function AlbumViewer({
           </div>
           <div className="album-strip__right">
             <div className="album-strip__tools">
+              <button
+                aria-label={messages.viewer.decorateAria}
+                className="album-tool-button album-tool-button--decor album-tool-button--mobile-only"
+                onClick={() => setDecorating(true)}
+                onFocus={() => void loadDecorStudio()}
+                onPointerEnter={() => void loadDecorStudio()}
+                type="button"
+              >
+                <Icon name="decor" size={16} />
+                <span>{messages.viewer.decorateLabel}</span>
+              </button>
               <button
                 aria-label={messages.viewer.qrAria}
                 className="album-tool-button"

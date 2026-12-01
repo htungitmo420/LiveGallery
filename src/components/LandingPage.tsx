@@ -53,7 +53,7 @@ export function LandingPage({
         <BrandLogo />
         <div className="header-tools">
           <span className="header-note">{messages.landing.privacyNote}</span>
-          <LanguageSwitch />
+          <LanguageSwitch compact />
           <ThemeToggleButton onToggle={onToggleTheme} theme={theme} />
         </div>
       </header>

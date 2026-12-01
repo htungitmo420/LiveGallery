@@ -190,6 +190,7 @@
 @media (max-width: 680px) {
   .landing,
   .status-shell {
+    padding-bottom: env(safe-area-inset-bottom);
     width: calc(100% - 24px);
   }
   .theme-toggle {
@@ -201,35 +202,164 @@
     height: 38px;
     min-width: 34px;
   }
+
+  /* AlbumViewer Mobile: Spacious, collision-free header + balanced 2-column tool grid */
+  .gallery--album {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 0 12px calc(24px + env(safe-area-inset-bottom));
+  }
+  .gallery--album .gallery__header {
+    flex-basis: 60px;
+    gap: 8px;
+    height: 60px;
+    min-height: 60px;
+  }
+  .gallery--album .gallery__brand-group {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .gallery--album .brand--compact {
+    gap: 8px;
+    max-width: 100%;
+  }
+  .gallery--album .brand--compact small {
+    display: none;
+  }
+  .gallery--album .brand--compact strong {
+    font-size: 15.5px;
+  }
+  .gallery--album .gallery__decor-desktop {
+    display: none;
+  }
+  .gallery--album .lang-switch--compact {
+    display: none;
+  }
+  .gallery--album .lang-cycle {
+    display: inline-flex;
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+    width: 44px;
+  }
+  .gallery--album .theme-toggle--compact {
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    width: 44px;
+  }
+  .gallery--album .gallery__actions {
+    gap: 6px;
+  }
+  .gallery--album .gallery__actions .icon-button__text {
+    display: none;
+  }
+  .gallery--album .gallery__actions .icon-button {
+    height: 44px;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    width: 44px;
+  }
+  .gallery--album .gallery__main {
+    gap: 10px;
+    padding: 12px 0 6px;
+  }
+  .gallery--album .gallery-notice {
+    line-height: 1.45;
+    margin: 0;
+    padding: 10px 12px;
+  }
+  .gallery--album .album-message {
+    margin: 0;
+  }
   .album-strip {
     align-items: stretch;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+  .album-strip__info h1 {
+    font-size: 21px;
+  }
+  .album-strip__meta {
+    margin-top: 4px;
   }
   .album-strip__right {
-    justify-content: space-between;
     width: 100%;
+  }
+  .album-strip__count {
+    display: none;
   }
   .album-strip__tools {
-    flex: 1 1 auto;
-    flex-wrap: wrap;
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
+  .album-tool-button--mobile-only {
+    display: inline-flex;
+  }
   .album-tool-button {
+    font-size: 13px;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 10px;
+    width: 100%;
   }
   .album-tool-button--accent {
-    flex: 1 1 auto;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .album-strip__tools > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .gallery--album .viewer {
+    border-radius: var(--radius-sm);
+    flex: none;
+    height: clamp(360px, 56dvh, 520px);
+    padding: 34px 10px 12px;
+  }
+  .gallery--album .viewer__topbar {
+    font-size: 10px;
+    left: 26px;
+    right: 26px;
+    top: 10px;
+  }
+  .gallery--album .viewer__nav--left { left: 8px; }
+  .gallery--album .viewer__nav--right { right: 8px; }
+  .gallery--album .viewer__fullscreen { bottom: 8px; right: 8px; }
+  .gallery--album .filmstrip-rail {
+    margin-top: 0;
+    padding: 10px;
+  }
+  .gallery--album .thumbnail {
+    flex-basis: 64px;
+    height: 48px;
+  }
+  .gallery--album .gallery__footer {
+    display: none;
   }
 }
 
 @media (max-width: 560px) {
   .landing__header {
+    gap: 8px;
     min-height: 60px;
   }
+  .landing__header .brand {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .landing__header .brand small {
+    display: none;
+  }
   .header-tools {
-    gap: 8px;
+    gap: 6px;
   }
   .theme-toggle__label {
     display: none;
@@ -322,11 +452,11 @@
     display: none;
   }
 
-  /* AlbumViewer Mobile: Keep "Trang trí" icon + text ALWAYS visible + 44px targets */
-  .gallery {
+  /* Compact header controls for DIY & Decor views on narrow screens */
+  .gallery:not(.gallery--album) {
     padding: 0 10px;
   }
-  .gallery__header {
+  .gallery:not(.gallery--album) .gallery__header {
     flex-basis: 56px;
     gap: 6px;
     height: 56px;
@@ -335,61 +465,18 @@
   .brand--compact small {
     display: none;
   }
-  .gallery__actions {
-    gap: 5px;
-  }
-  .gallery__actions .icon-button__text {
-    display: none;
-  }
-  .gallery__actions .icon-button:not(.icon-button--decor) {
-    height: 44px;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0;
-    width: 44px;
-  }
-  .gallery__actions .icon-button--decor {
-    gap: 5px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0 11px;
-  }
-  .album-strip {
+  .gallery:not(.gallery--album) .gallery__actions {
     gap: 6px;
-    margin-bottom: 6px;
   }
-  .album-strip__info h1 {
-    font-size: 19px;
-  }
-  .album-strip__count {
+  .gallery:not(.gallery--album) .gallery__actions .icon-button__text {
     display: none;
   }
-  .album-tool-button {
-    font-size: 13px;
-  }
-  .viewer {
-    border-radius: var(--radius-sm);
-    padding: 32px 8px 10px;
-  }
-  .viewer__topbar {
-    font-size: 10px;
-    left: 26px;
-    right: 26px;
-    top: 10px;
-  }
-  .viewer__nav--left { left: 8px; }
-  .viewer__nav--right { right: 8px; }
-  .viewer__fullscreen { bottom: 8px; right: 8px; }
-  .filmstrip-rail {
-    margin-top: 6px;
-    padding: 8px;
-  }
-  .thumbnail {
-    flex-basis: 64px;
-    height: 48px;
-  }
-  .gallery__footer {
-    display: none;
+  .gallery:not(.gallery--album) .gallery__actions .icon-button {
+    height: 42px;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0;
+    width: 42px;
   }
 }
 
@@ -401,14 +488,23 @@
     height: 30px;
     width: 30px;
   }
-  .brand--compact strong {
+  .brand--compact strong,
+  .gallery--album .brand--compact strong {
     font-size: 14.5px;
   }
-  .gallery__actions {
-    gap: 4px;
+  .gallery--album .gallery__actions {
+    gap: 5px;
   }
-  .gallery__actions .icon-button--decor {
-    font-size: 12px;
+  .gallery--album .gallery__actions .icon-button,
+  .gallery--album .lang-cycle,
+  .gallery--album .theme-toggle--compact {
+    height: 40px;
+    min-height: 40px;
+    min-width: 40px;
+    width: 40px;
+  }
+  .album-tool-button {
+    font-size: 12.5px;
     padding: 0 8px;
   }
   .decor-format-grid {

@@ -81,6 +81,9 @@
   fill: currentColor;
   stroke: none;
 }
+.brand > span:not(.brand__mark) {
+  min-width: 0;
+}
 .brand strong {
   color: var(--ink);
   display: block;
@@ -89,6 +92,9 @@
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.08;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .brand small {
   color: var(--muted);
@@ -196,6 +202,11 @@
   height: 32px;
   min-width: 30px;
   padding: 0 6px;
+}
+.landing__header .lang-switch--compact .lang-switch__btn {
+  height: 34px;
+  min-width: 32px;
+  padding: 0 7px;
 }
 .lang-cycle {
   align-items: center;
