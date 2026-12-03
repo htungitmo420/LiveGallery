@@ -1,4 +1,5 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+import { CoalescingLruCache } from './cache.ts'
 import {
   DEFAULT_ALLOWED_PHOTOBOOTH_ORIGIN,
   createR2PresignedGetUrl,
@@ -47,6 +48,7 @@ function corsHeadersFor(
 const codePattern = /^[a-z0-9_-]{6,64}$/i
 const signedUrlTtlSeconds = 60 * 60
 const manifestCacheMaxAgeSeconds = 300
+const albumManifestIsolateCacheTtlMs = 5 * 60 * 1000
 const decorCatalogCacheTtlMs = 5 * 60 * 1000
 
 interface AlbumAssetRow {
@@ -114,10 +116,52 @@ interface DecorCatalog {
   backgrounds: Array<{ id: string; name: string; url: string }>
 }
 
+interface AlbumManifestPayload {
+  album: {
+    shareCode: string
+    title: string
+    message: string | null
+    createdAt: string
+    expiresAt: string | null
+  }
+  items: Array<{
+    id: string
+    kind: string
+    url: string | undefined
+    thumbnailUrl: string | null
+    mimeType: string
+    fileName: string
+    sortOrder: number
+    width: number | null
+    height: number | null
+    durationMs: number | null
+  }>
+  decor: DecorCatalog
+}
+
+type AlbumLookupOutcome =
+  | {
+    ok: true
+    payload: AlbumManifestPayload
+    dbDuration: number
+    signDuration: number
+  }
+  | {
+    ok: false
+    status: number
+    error: string
+    dbDuration: number
+    signDuration: number
+  }
+
 let cachedDecorCatalog: { expiresAt: number; value: DecorCatalog } | null = null
 let inFlightDecorCatalog: Promise<DecorCatalog> | null = null
 let cachedFramesCatalog: { expiresAt: number; value: FrameCatalogItem[] } | null = null
 let inFlightFramesCatalog: Promise<FrameCatalogItem[]> | null = null
+const albumManifestCache = new CoalescingLruCache<AlbumLookupOutcome>({
+  maxEntries: 250,
+  defaultTtlMs: albumManifestIsolateCacheTtlMs,
+})
 
 async function getFramesCatalog(config: SupabaseRestConfig): Promise<FrameCatalogItem[]> {
   const now = Date.now()
@@ -298,107 +342,142 @@ Deno.serve(async (request: Request) => {
     return json(corsHeaders, { error: 'Mã album không hợp lệ.' }, 400)
   }
 
-  const dbStart = performance.now()
-  const albumQuery = [
-    'select=id,share_code,title,message,created_at,expires_at,photobooth_album_assets(id,kind,storage_path,thumbnail_path,mime_type,file_name,sort_order,width,height,duration_ms)',
-    `share_code=eq.${encodeURIComponent(code)}`,
-    'status=eq.published',
-    'photobooth_album_assets.order=sort_order.asc',
-    'limit=1',
-  ].join('&')
+  const bypassCache = requestUrl.searchParams.get('fresh') === '1'
 
-  // Run album+assets lookup and decor catalog lookup in parallel (decor is cached in isolate memory for 5 min).
-  const [albumResult, decor] = await Promise.all([
-    postgrestSelect<AlbumWithAssetsRow[]>(dbConfig, 'photobooth_albums', albumQuery),
-    getDecorCatalog(dbConfig),
-  ])
-  const dbDuration = performance.now() - dbStart
+  const resolved = await albumManifestCache.getOrLoad(
+    code,
+    async () => {
+      const dbStart = performance.now()
+      const albumQuery = [
+        'select=id,share_code,title,message,created_at,expires_at,photobooth_album_assets(id,kind,storage_path,thumbnail_path,mime_type,file_name,sort_order,width,height,duration_ms)',
+        `share_code=eq.${encodeURIComponent(code)}`,
+        'status=eq.published',
+        'photobooth_album_assets.order=sort_order.asc',
+        'limit=1',
+      ].join('&')
 
-  if (albumResult.error) {
-    console.error('Album lookup failed')
-    return json(corsHeaders, { error: 'Không thể tải album lúc này.' }, 500)
-  }
+      // Run album+assets lookup and decor catalog lookup in parallel (decor is cached in isolate memory for 5 min).
+      const [albumResult, decor] = await Promise.all([
+        postgrestSelect<AlbumWithAssetsRow[]>(dbConfig, 'photobooth_albums', albumQuery),
+        getDecorCatalog(dbConfig),
+      ])
+      const dbDuration = performance.now() - dbStart
 
-  const album = albumResult.data?.[0]
-  if (!album || (album.expires_at && Date.parse(album.expires_at) <= Date.now())) {
-    return json(corsHeaders, { error: 'Album không tồn tại hoặc đã hết hạn.' }, 404)
-  }
-
-  const assets = (album.photobooth_album_assets ?? [])
-    .slice()
-    .sort((a, b) => a.sort_order - b.sort_order)
-
-  const signStart = performance.now()
-  const paths = Array.from(new Set(
-    assets.flatMap((asset) =>
-      [asset.storage_path, asset.thumbnail_path].filter((path): path is string => Boolean(path)),
-    ),
-  ))
-
-  const signedUrlByPath = new Map<string, string>()
-  if (paths.length > 0) {
-    const r2Ready = isR2Configured()
-    const signedFiles = await Promise.all(paths.map(async (path) => {
-      if (isR2StoragePath(path)) {
-        if (!r2Ready || !isSafeAlbumR2Path(path, album.id)) {
-          return { path, signedUrl: undefined, failed: true }
-        }
-        try {
-          const signedUrl = await createR2PresignedGetUrl({
-            key: stripR2Prefix(path),
-            expiresInSeconds: signedUrlTtlSeconds,
-            responseCacheControl: 'private, max-age=3600, immutable',
-          })
-          return { path, signedUrl, failed: false }
-        } catch {
-          return { path, signedUrl: undefined, failed: true }
+      if (albumResult.error) {
+        console.error('Album lookup failed')
+        return {
+          cacheable: false,
+          value: { ok: false, status: 500, error: 'Không thể tải album lúc này.', dbDuration, signDuration: 0 },
         }
       }
 
-      const signed = await createStorageSignedUrl(dbConfig, 'photobooth-albums', path, signedUrlTtlSeconds)
-      return { path, signedUrl: signed.data ?? undefined, failed: Boolean(signed.error || !signed.data) }
-    }))
+      const album = albumResult.data?.[0]
+      const albumExpiresAtMs = album?.expires_at ? Date.parse(album.expires_at) : null
+      if (!album || (albumExpiresAtMs !== null && Number.isFinite(albumExpiresAtMs) && albumExpiresAtMs <= Date.now())) {
+        return {
+          cacheable: false,
+          value: { ok: false, status: 404, error: 'Album không tồn tại hoặc đã hết hạn.', dbDuration, signDuration: 0 },
+        }
+      }
 
-    const signedFailure = signedFiles.find((file) => file.failed || !file.signedUrl)
-    if (signedFailure) {
-      console.error('Signed URL creation failed')
-      return json(corsHeaders, { error: 'Không thể mở tệp trong album.' }, 500)
-    }
-    for (const file of signedFiles) {
-      if (file.signedUrl) signedUrlByPath.set(file.path, file.signedUrl)
-    }
-  }
-  const signDuration = performance.now() - signStart
+      const assets = (album.photobooth_album_assets ?? [])
+        .slice()
+        .sort((a, b) => a.sort_order - b.sort_order)
+
+      const signStart = performance.now()
+      const paths = Array.from(new Set(
+        assets.flatMap((asset) =>
+          [asset.storage_path, asset.thumbnail_path].filter((path): path is string => Boolean(path)),
+        ),
+      ))
+
+      const signedUrlByPath = new Map<string, string>()
+      if (paths.length > 0) {
+        const r2Ready = isR2Configured()
+        const signedFiles = await Promise.all(paths.map(async (path) => {
+          if (isR2StoragePath(path)) {
+            if (!r2Ready || !isSafeAlbumR2Path(path, album.id)) {
+              return { path, signedUrl: undefined, failed: true }
+            }
+            try {
+              const signedUrl = await createR2PresignedGetUrl({
+                key: stripR2Prefix(path),
+                expiresInSeconds: signedUrlTtlSeconds,
+                responseCacheControl: 'private, max-age=3600, immutable',
+              })
+              return { path, signedUrl, failed: false }
+            } catch {
+              return { path, signedUrl: undefined, failed: true }
+            }
+          }
+
+          const signed = await createStorageSignedUrl(dbConfig, 'photobooth-albums', path, signedUrlTtlSeconds)
+          return { path, signedUrl: signed.data ?? undefined, failed: Boolean(signed.error || !signed.data) }
+        }))
+
+        const signedFailure = signedFiles.find((file) => file.failed || !file.signedUrl)
+        if (signedFailure) {
+          console.error('Signed URL creation failed')
+          const signDuration = performance.now() - signStart
+          return {
+            cacheable: false,
+            value: { ok: false, status: 500, error: 'Không thể mở tệp trong album.', dbDuration, signDuration },
+          }
+        }
+        for (const file of signedFiles) {
+          if (file.signedUrl) signedUrlByPath.set(file.path, file.signedUrl)
+        }
+      }
+      const signDuration = performance.now() - signStart
+
+      const payload: AlbumManifestPayload = {
+        album: {
+          shareCode: album.share_code,
+          title: album.title,
+          message: album.message,
+          createdAt: album.created_at,
+          expiresAt: album.expires_at,
+        },
+        items: assets.map((asset) => ({
+          id: asset.id,
+          kind: asset.kind,
+          url: signedUrlByPath.get(asset.storage_path),
+          thumbnailUrl: asset.thumbnail_path ? signedUrlByPath.get(asset.thumbnail_path) ?? null : null,
+          mimeType: asset.mime_type,
+          fileName: asset.file_name,
+          sortOrder: asset.sort_order,
+          width: asset.width,
+          height: asset.height,
+          durationMs: asset.duration_ms,
+        })),
+        decor,
+      }
+
+      return {
+        cacheable: true,
+        expiresAtMs: albumExpiresAtMs,
+        value: { ok: true, payload, dbDuration, signDuration },
+      }
+    },
+    { bypassCache },
+  )
+
   const totalDuration = performance.now() - startedAt
+  const outcome = resolved.value
+  if (!outcome.ok) {
+    return json(corsHeaders, { error: outcome.error }, outcome.status)
+  }
+
+  const reportedDb = resolved.source === 'miss' ? outcome.dbDuration : 0
+  const reportedSign = resolved.source === 'miss' ? outcome.signDuration : 0
 
   return json(
     corsHeaders,
-    {
-      album: {
-        shareCode: album.share_code,
-        title: album.title,
-        message: album.message,
-        createdAt: album.created_at,
-        expiresAt: album.expires_at,
-      },
-      items: assets.map((asset) => ({
-        id: asset.id,
-        kind: asset.kind,
-        url: signedUrlByPath.get(asset.storage_path),
-        thumbnailUrl: asset.thumbnail_path ? signedUrlByPath.get(asset.thumbnail_path) ?? null : null,
-        mimeType: asset.mime_type,
-        fileName: asset.file_name,
-        sortOrder: asset.sort_order,
-        width: asset.width,
-        height: asset.height,
-        durationMs: asset.duration_ms,
-      })),
-      decor,
-    },
+    outcome.payload,
     200,
     {
       'Cache-Control': `private, max-age=${manifestCacheMaxAgeSeconds}`,
-      'Server-Timing': `db;dur=${dbDuration.toFixed(1)}, sign;dur=${signDuration.toFixed(1)}, total;dur=${totalDuration.toFixed(1)}`,
+      'Server-Timing': `cache;desc="${resolved.source}", db;dur=${reportedDb.toFixed(1)}, sign;dur=${reportedSign.toFixed(1)}, total;dur=${totalDuration.toFixed(1)}`,
     },
   )
 })

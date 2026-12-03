@@ -161,8 +161,11 @@ export async function fetchAlbum(
   }
 
   const requestTask = (async () => {
+    const query = options?.bypassCache
+      ? `code=${encodeURIComponent(normalized)}&fresh=1`
+      : `code=${encodeURIComponent(normalized)}`
     const response = await fetch(
-      `${endpoint}?code=${encodeURIComponent(normalized)}`,
+      `${endpoint}?${query}`,
       {
         method: 'GET',
         headers: { Accept: 'application/json' },

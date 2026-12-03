@@ -127,20 +127,13 @@ export function AlbumViewer({
     recordRecentAlbum(album)
   }, [album])
 
-  // Wait until the hero image finishes painting before warming the download cache or idle-prefetching DecorStudio,
-  // so nothing competes with the hero image for bandwidth on 4G connections.
+  // Wait until the hero image finishes painting before warming the active photo download cache,
+  // so nothing competes with the hero image on 4G connections. DecorStudio loads on demand
+  // (hover/focus/click) instead of eagerly prefetching for every viewer during event spikes.
   useEffect(() => {
     if (!heroLoaded) return
     preloadGalleryMedia(current)
   }, [current, heroLoaded])
-
-  useEffect(() => {
-    if (!heroLoaded) return
-    const timer = window.setTimeout(() => {
-      void loadDecorStudio()
-    }, 600)
-    return () => window.clearTimeout(timer)
-  }, [heroLoaded])
 
   const handleHeroLoad = useCallback(() => {
     refreshedBrokenMedia.current = false
