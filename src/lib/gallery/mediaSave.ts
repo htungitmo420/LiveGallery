@@ -254,15 +254,20 @@ async function convertBlobToJpeg(blob: Blob): Promise<Blob> {
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
-    const context = canvas.getContext('2d')
-    if (!context) return new Blob([blob], { type: 'image/jpeg' })
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, width, height)
-    context.drawImage(image, 0, 0, width, height)
-    const converted = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((value) => resolve(value), 'image/jpeg', 0.96),
-    )
-    return converted ?? new Blob([blob], { type: 'image/jpeg' })
+    try {
+      const context = canvas.getContext('2d')
+      if (!context) return new Blob([blob], { type: 'image/jpeg' })
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, width, height)
+      context.drawImage(image, 0, 0, width, height)
+      const converted = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((value) => resolve(value), 'image/jpeg', 0.96),
+      )
+      return converted ?? new Blob([blob], { type: 'image/jpeg' })
+    } finally {
+      canvas.width = 0
+      canvas.height = 0
+    }
   } catch {
     return new Blob([blob], { type: 'image/jpeg' })
   } finally {
@@ -270,27 +275,64 @@ async function convertBlobToJpeg(blob: Blob): Promise<Blob> {
   }
 }
 
+const MAX_MEDIA_FILE_CACHE_ENTRIES = 12
+const MEDIA_FETCH_TIMEOUT_MS = 25_000
 const mediaFileCache = new Map<string, Promise<File>>()
 
 export function clearMediaFileCache(): void {
   mediaFileCache.clear()
 }
 
+export function getMediaFileCacheSize(): number {
+  return mediaFileCache.size
+}
+
+function setBoundedMediaCache(key: string, task: Promise<File>): void {
+  if (mediaFileCache.has(key)) {
+    mediaFileCache.delete(key)
+  } else if (mediaFileCache.size >= MAX_MEDIA_FILE_CACHE_ENTRIES) {
+    const oldestKey = mediaFileCache.keys().next().value
+    if (oldestKey !== undefined) mediaFileCache.delete(oldestKey)
+  }
+  mediaFileCache.set(key, task)
+}
+
 export async function prepareGalleryMediaFile(
   item: GalleryMedia,
-  options?: { bypassCache?: boolean },
+  options?: { bypassCache?: boolean; timeoutMs?: number },
 ): Promise<File> {
   const cacheKey = item.url
   if (!options?.bypassCache) {
     const cached = mediaFileCache.get(cacheKey)
-    if (cached) return cached
+    if (cached) {
+      // Refresh LRU position on hit.
+      mediaFileCache.delete(cacheKey)
+      mediaFileCache.set(cacheKey, cached)
+      return cached
+    }
   }
 
+  const timeoutMs = options?.timeoutMs ?? MEDIA_FETCH_TIMEOUT_MS
   const task = (async () => {
-    const response = await fetch(
-      item.url,
-      options?.bypassCache ? { cache: 'no-store' } : undefined,
-    )
+    const controller = typeof AbortController !== 'undefined' && timeoutMs > 0 ? new AbortController() : null
+    const timer = controller
+      ? globalThis.setTimeout(() => {
+          controller.abort(new DOMException('Media request timed out.', 'TimeoutError'))
+        }, timeoutMs)
+      : null
+    let response: Response
+    try {
+      const fetchInit: RequestInit = {
+        ...(options?.bypassCache ? { cache: 'no-store' } : {}),
+        ...(controller ? { signal: controller.signal } : {}),
+      }
+      response = await fetch(
+        item.url,
+        Object.keys(fetchInit).length > 0 ? fetchInit : undefined,
+      )
+    } finally {
+      if (timer !== null) globalThis.clearTimeout(timer)
+    }
     if (!response.ok) throw new Error('Liên kết ảnh đã hết hạn.')
     const rawBlob = await response.blob()
     const rawMime = (rawBlob.type || item.mimeType || '').split(';', 1)[0].trim().toLowerCase()
@@ -315,7 +357,7 @@ export async function prepareGalleryMediaFile(
     return new File([jpegBlob], fileName, { type: 'image/jpeg', lastModified: Date.now() })
   })()
 
-  mediaFileCache.set(cacheKey, task)
+  setBoundedMediaCache(cacheKey, task)
   task.catch(() => {
     if (mediaFileCache.get(cacheKey) === task) {
       mediaFileCache.delete(cacheKey)
@@ -327,6 +369,9 @@ export async function prepareGalleryMediaFile(
 
 export function preloadGalleryMedia(item: GalleryMedia | undefined): void {
   if (!item) return
+  // Only warm image files on mobile so iOS/Android Web Share preserves user-gesture activation
+  // without double-downloading multi-MB videos or holding unnecessary File blobs on desktop.
+  if (item.kind === 'video' || !isMobileDevice()) return
   void prepareGalleryMediaFile(item).catch(() => undefined)
 }
 

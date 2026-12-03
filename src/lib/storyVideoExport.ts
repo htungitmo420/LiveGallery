@@ -45,6 +45,7 @@ export async function exportStoryVideoFile(
   video.playsInline = true
   video.preload = 'auto'
   video.src = objectUrl
+  let storyCanvas: HTMLCanvasElement | null = null
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -70,6 +71,7 @@ export async function exportStoryVideoFile(
     const canvas = document.createElement('canvas')
     canvas.width = 1080
     canvas.height = 1920
+    storyCanvas = canvas
     const ctx = canvas.getContext('2d')
     if (!ctx) return originalFile
     ctx.imageSmoothingEnabled = true
@@ -165,5 +167,9 @@ export async function exportStoryVideoFile(
     video.pause()
     video.removeAttribute('src')
     URL.revokeObjectURL(objectUrl)
+    if (storyCanvas) {
+      storyCanvas.width = 0
+      storyCanvas.height = 0
+    }
   }
 }

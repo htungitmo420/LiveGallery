@@ -3,6 +3,11 @@ import type { GalleryAlbum, ManifestResponse } from './types'
 
 const MANIFEST_CACHE_PREFIX = 'livegallery-manifest-v1:'
 const MANIFEST_CACHE_TTL_MS = 4 * 60 * 1000
+const MAX_MEMORY_MANIFEST_ENTRIES = 30
+const MAX_PRELOADED_HERO_HINTS = 12
+const MANIFEST_REQUEST_TIMEOUT_MS = 12_000
+const MANIFEST_RETRY_DELAY_MS = 350
+const MANIFEST_MAX_ATTEMPTS = 2
 const inFlightManifests = new Map<string, Promise<GalleryAlbum>>()
 const memoryManifestCache = new Map<string, { expiresAt: number; album: GalleryAlbum }>()
 const preconnectedOrigins = new Set<string>()
@@ -56,6 +61,12 @@ function readCachedManifest(normalizedCode: string): GalleryAlbum | null {
 
 function writeCachedManifest(normalizedCode: string, album: GalleryAlbum): void {
   const expiresAt = Date.now() + MANIFEST_CACHE_TTL_MS
+  if (memoryManifestCache.has(normalizedCode)) {
+    memoryManifestCache.delete(normalizedCode)
+  } else if (memoryManifestCache.size >= MAX_MEMORY_MANIFEST_ENTRIES) {
+    const oldestKey = memoryManifestCache.keys().next().value
+    if (oldestKey !== undefined) memoryManifestCache.delete(oldestKey)
+  }
   memoryManifestCache.set(normalizedCode, { expiresAt, album })
   if (typeof sessionStorage === 'undefined') return
   try {
@@ -87,7 +98,7 @@ function warmHeroMediaHints(album: GalleryAlbum): void {
     /* Ignore non-standard URLs. */
   }
 
-  if (!preloadedHeroUrls.has(hero.url)) {
+  if (hero.kind !== 'video' && !preloadedHeroUrls.has(hero.url) && preloadedHeroUrls.size < MAX_PRELOADED_HERO_HINTS) {
     preloadedHeroUrls.add(hero.url)
     const preload = document.createElement('link')
     preload.rel = 'preload'
@@ -96,6 +107,45 @@ function warmHeroMediaHints(album: GalleryAlbum): void {
     preload.crossOrigin = 'anonymous'
     document.head.appendChild(preload)
   }
+}
+
+function isTransientManifestStatus(status: number): boolean {
+  return status >= 500 || status === 408 || status === 429
+}
+
+async function fetchManifestWithTimeoutAndRetry(
+  url: string,
+  bypassCache: boolean,
+  timeoutMs: number,
+  retryDelayMs: number,
+): Promise<Response> {
+  for (let attempt = 1; attempt <= MANIFEST_MAX_ATTEMPTS; attempt += 1) {
+    const controller = typeof AbortController !== 'undefined' && timeoutMs > 0 ? new AbortController() : null
+    const timer = controller
+      ? globalThis.setTimeout(() => {
+          controller.abort(new DOMException('Manifest request timed out.', 'TimeoutError'))
+        }, timeoutMs)
+      : null
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: bypassCache ? 'no-store' : 'default',
+        ...(controller ? { signal: controller.signal } : {}),
+      })
+      if (response.ok || !isTransientManifestStatus(response.status) || attempt >= MANIFEST_MAX_ATTEMPTS) {
+        return response
+      }
+    } catch (error) {
+      if (attempt >= MANIFEST_MAX_ATTEMPTS) throw error
+    } finally {
+      if (timer !== null) globalThis.clearTimeout(timer)
+    }
+    if (retryDelayMs > 0) {
+      await new Promise<void>((resolve) => globalThis.setTimeout(resolve, retryDelayMs * attempt))
+    }
+  }
+  throw new Error('Không thể tải album lúc này.')
 }
 
 function raceWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -136,7 +186,7 @@ export function getManifestEndpoint(): string {
 export async function fetchAlbum(
   code: string,
   signal?: AbortSignal,
-  options?: { bypassCache?: boolean },
+  options?: { bypassCache?: boolean; timeoutMs?: number; retryDelayMs?: number },
 ): Promise<GalleryAlbum> {
   const endpoint = getManifestEndpoint()
   const normalized = normalizeShareCode(code)
@@ -164,13 +214,11 @@ export async function fetchAlbum(
     const query = options?.bypassCache
       ? `code=${encodeURIComponent(normalized)}&fresh=1`
       : `code=${encodeURIComponent(normalized)}`
-    const response = await fetch(
+    const response = await fetchManifestWithTimeoutAndRetry(
       `${endpoint}?${query}`,
-      {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        cache: options?.bypassCache ? 'no-store' : 'default',
-      },
+      Boolean(options?.bypassCache),
+      options?.timeoutMs ?? MANIFEST_REQUEST_TIMEOUT_MS,
+      options?.retryDelayMs ?? MANIFEST_RETRY_DELAY_MS,
     )
 
     const payload = (await response.json().catch(() => ({}))) as ManifestResponse

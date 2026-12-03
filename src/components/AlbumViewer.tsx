@@ -617,7 +617,9 @@ export function AlbumViewer({
           <SaveAllModal
             onClose={() => setSaveAllModal(null)}
             onCompleted={(message) => setNotice(message)}
-            previews={album.items.map((item) => item.thumbnailUrl ?? item.url)}
+            previews={album.items
+              .filter((item) => item.kind !== 'video' || Boolean(item.thumbnailUrl))
+              .map((item) => item.thumbnailUrl ?? item.url)}
             shareUrl={albumShareUrl}
             state={saveAllModal}
           />

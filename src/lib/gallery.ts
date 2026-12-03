@@ -25,6 +25,7 @@ export {
   downloadAllGalleryMedia,
   downloadGalleryMedia,
   fileToDataUrl,
+  getMediaFileCacheSize,
   isMobileDevice,
   normalizeMediaFileName,
   preloadGalleryMedia,

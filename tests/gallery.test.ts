@@ -5,13 +5,16 @@ import {
   clearMediaFileCache,
   detectMobilePlatform,
   fetchAlbum,
+  getMediaFileCacheSize,
   getShareCodeFromPath,
   isMobileDevice,
   isSafeMediaUrl,
   normalizeMediaFileName,
   normalizeShareCode,
   parseManifest,
+  preloadGalleryMedia,
   prepareAllGalleryMediaFiles,
+  prepareGalleryMediaFile,
   saveAllMediaFilesToDevice,
   saveMediaFileToDevice,
 } from '../src/lib/gallery'
@@ -466,5 +469,95 @@ describe('manifest caching and in-flight deduplication', () => {
     // Explicit refresh bypasses cache
     await fetchAlbum('fast999', undefined, { bypassCache: true })
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries transient 503 manifest responses once before succeeding', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
+    let calls = 0
+    const fetchMock = vi.fn().mockImplementation(() => {
+      calls += 1
+      if (calls === 1) {
+        return Promise.resolve(new Response(JSON.stringify({ error: 'Temporary error' }), { status: 503 }))
+      }
+      return Promise.resolve(new Response(JSON.stringify({
+        album: {
+          shareCode: 'retry01',
+          title: 'Recovered Album',
+          message: null,
+          createdAt: '2026-12-03T12:00:00.000Z',
+          expiresAt: null,
+        },
+        items: [],
+        decor: { stickers: [], backgrounds: [] },
+      }), { status: 200 }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const album = await fetchAlbum('retry01', undefined, { retryDelayMs: 0 })
+    expect(album.title).toBe('Recovered Album')
+    expect(calls).toBe(2)
+  })
+
+  it('bounds mediaFileCache to 12 entries and skips video/desktop preloading', async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(new Uint8Array([255, 216, 255]), {
+          status: 200,
+          headers: { 'Content-Type': 'image/jpeg' },
+        }),
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    for (let i = 0; i < 16; i += 1) {
+      await prepareGalleryMediaFile({
+        id: `img-${i}`,
+        kind: 'image',
+        url: `https://example.com/photo-${i}.jpg`,
+        thumbnailUrl: null,
+        mimeType: 'image/jpeg',
+        fileName: `photo-${i}.jpg`,
+        width: 1200,
+        height: 1800,
+        durationMs: null,
+        sortOrder: i,
+      })
+    }
+    expect(getMediaFileCacheSize()).toBe(12)
+
+    const callsBeforePreload = fetchMock.mock.calls.length
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      maxTouchPoints: 0,
+    })
+    preloadGalleryMedia({
+      id: 'desk-1',
+      kind: 'image',
+      url: 'https://example.com/desktop-only.jpg',
+      thumbnailUrl: null,
+      mimeType: 'image/jpeg',
+      fileName: 'desktop-only.jpg',
+      width: 1200,
+      height: 1800,
+      durationMs: null,
+      sortOrder: 0,
+    })
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X)',
+      maxTouchPoints: 5,
+    })
+    preloadGalleryMedia({
+      id: 'vid-1',
+      kind: 'video',
+      url: 'https://example.com/moving-strip.mp4',
+      thumbnailUrl: null,
+      mimeType: 'video/mp4',
+      fileName: 'moving-strip.mp4',
+      width: 720,
+      height: 1920,
+      durationMs: 4200,
+      sortOrder: 1,
+    })
+    expect(fetchMock.mock.calls.length).toBe(callsBeforePreload)
   })
 })
