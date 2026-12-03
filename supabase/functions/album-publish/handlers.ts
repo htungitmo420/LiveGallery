@@ -21,10 +21,12 @@ import {
 import {
   beginAlbumUpload,
   cleanupR2Keys,
+  ctxBlockedResponse,
   ctxJson,
+  ctxRejectAndPenalize,
   deleteDraftAlbum,
-  hashClient,
   loadDraftAlbum,
+  publishAbuseGuard,
   textEncoder,
   type PublishContext,
 } from './http.ts'
@@ -52,7 +54,6 @@ import {
 } from './validation.ts'
 
 async function handleJsonInit(
-  request: Request,
   payload: Record<string, unknown>,
   ctx: PublishContext,
 ): Promise<Response> {
@@ -71,12 +72,11 @@ async function handleJsonInit(
   const message = typeof payload.message === 'string' ? payload.message.trim().slice(0, 500) : ''
   const validation = validateInitFiles(layoutId, payload.files)
   if (!validation.ok) {
-    return ctxJson(ctx, { error: validation.error }, validation.status)
+    return ctxRejectAndPenalize(ctx, validation.error, validation.status)
   }
 
-  const clientHash = await hashClient(request, ctx.signingSecret)
   const begun = await beginAlbumUpload(ctx, {
-    clientHash,
+    clientHash: ctx.clientHash,
     title,
     message,
     totalBytes: validation.totalBytes,
@@ -87,6 +87,12 @@ async function handleJsonInit(
   if (!begun.ok) return begun.response
 
   const { albumId, shareCode, durationMs: dbDuration } = begun
+  const draftCheck = publishAbuseGuard.recordDraftInit(ctx.clientHash, albumId)
+  if (draftCheck.blocked) {
+    publishAbuseGuard.markDraftSettled(ctx.clientHash, albumId)
+    await deleteDraftAlbum(ctx.dbConfig, albumId)
+    return ctxBlockedResponse(ctx, draftCheck.retryAfterSeconds)
+  }
 
   try {
     const signStart = performance.now()
@@ -168,12 +174,12 @@ async function handleJsonComplete(
   const albumId = typeof payload.albumId === 'string' ? payload.albumId.trim() : ''
   const uploadToken = typeof payload.uploadToken === 'string' ? payload.uploadToken.trim() : ''
   if (!UUID_PATTERN.test(albumId) || !uploadToken) {
-    return ctxJson(ctx, { error: 'Phiên tải album không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Phiên tải album không hợp lệ.', 400)
   }
 
   const fileValidation = validateCompleteFiles(albumId, payload.files)
   if (!fileValidation.ok) {
-    return ctxJson(ctx, { error: fileValidation.error }, 400)
+    return ctxRejectAndPenalize(ctx, fileValidation.error, 400)
   }
   const submittedFiles = fileValidation.files
 
@@ -193,7 +199,7 @@ async function handleJsonComplete(
     secret: ctx.signingSecret,
   })
   if (!tokenValid) {
-    return ctxJson(ctx, { error: 'Phiên tải album không hợp lệ hoặc đã hết hạn.' }, 403)
+    return ctxRejectAndPenalize(ctx, 'Phiên tải album không hợp lệ hoặc đã hết hạn.', 403)
   }
 
   const objectKeys = submittedFiles.map((file) => stripR2Prefix(file.storagePath))
@@ -228,11 +234,13 @@ async function handleJsonComplete(
     }
 
     if (invalidUpload || totalActualBytes > MAX_REQUEST_BYTES) {
+      publishAbuseGuard.markDraftSettled(ctx.clientHash, album.id)
       await Promise.allSettled([cleanupR2Keys(objectKeys), deleteDraftAlbum(ctx.dbConfig, album.id)])
-      return ctxJson(ctx, { error: 'Tệp ảnh chưa được tải lên đầy đủ hoặc không hợp lệ.' }, 400)
+      return ctxRejectAndPenalize(ctx, 'Tệp ảnh chưa được tải lên đầy đủ hoặc không hợp lệ.', 400)
     }
   } catch {
     console.error('R2 HEAD verification failed')
+    publishAbuseGuard.markDraftSettled(ctx.clientHash, album.id)
     await Promise.allSettled([cleanupR2Keys(objectKeys), deleteDraftAlbum(ctx.dbConfig, album.id)])
     return ctxJson(ctx, { error: 'Không thể xác minh tệp ảnh đã tải lên.' }, 400)
   }
@@ -277,6 +285,7 @@ async function handleJsonComplete(
     return ctxJson(ctx, { error: 'Phiên tải album không hợp lệ hoặc đã hết hạn.' }, 403)
   }
 
+  publishAbuseGuard.markDraftSettled(ctx.clientHash, album.id)
   const totalDuration = performance.now() - ctx.startedAt
   return ctxJson(
     ctx,
@@ -298,7 +307,7 @@ async function handleJsonAbort(
   const albumId = typeof payload.albumId === 'string' ? payload.albumId.trim() : ''
   const uploadToken = typeof payload.uploadToken === 'string' ? payload.uploadToken.trim() : ''
   if (!UUID_PATTERN.test(albumId) || !uploadToken) {
-    return ctxJson(ctx, { error: 'Phiên hủy tải album không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Phiên hủy tải album không hợp lệ.', 400)
   }
 
   const draft = await loadDraftAlbum(ctx, albumId, {
@@ -316,9 +325,10 @@ async function handleJsonAbort(
     secret: ctx.signingSecret,
   })
   if (!tokenValid) {
-    return ctxJson(ctx, { error: 'Phiên hủy tải album không hợp lệ.' }, 403)
+    return ctxRejectAndPenalize(ctx, 'Phiên hủy tải album không hợp lệ.', 403)
   }
 
+  publishAbuseGuard.markDraftSettled(ctx.clientHash, album.id)
   const deletedDraft = await deleteDraftAlbum(ctx.dbConfig, album.id)
   if (deletedDraft && isR2Configured() && Array.isArray(payload.storagePaths)) {
     const safeKeys = Array.from(new Set(
@@ -339,36 +349,36 @@ export async function handleJsonPublish(
 ): Promise<Response> {
   const contentLength = Number(request.headers.get('content-length') || '0')
   if (Number.isFinite(contentLength) && contentLength > MAX_JSON_BODY_BYTES) {
-    return ctxJson(ctx, { error: 'Yêu cầu vượt quá kích thước cho phép.' }, 413)
+    return ctxRejectAndPenalize(ctx, 'Yêu cầu vượt quá kích thước cho phép.', 413)
   }
 
   let rawText: string
   try {
     rawText = await request.text()
   } catch {
-    return ctxJson(ctx, { error: 'Dữ liệu yêu cầu không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Dữ liệu yêu cầu không hợp lệ.', 400)
   }
   if (textEncoder.encode(rawText).byteLength > MAX_JSON_BODY_BYTES) {
-    return ctxJson(ctx, { error: 'Yêu cầu vượt quá kích thước cho phép.' }, 413)
+    return ctxRejectAndPenalize(ctx, 'Yêu cầu vượt quá kích thước cho phép.', 413)
   }
 
   let body: unknown
   try {
     body = JSON.parse(rawText)
   } catch {
-    return ctxJson(ctx, { error: 'Dữ liệu JSON không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Dữ liệu JSON không hợp lệ.', 400)
   }
   if (!body || typeof body !== 'object') {
-    return ctxJson(ctx, { error: 'Dữ liệu yêu cầu không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Dữ liệu yêu cầu không hợp lệ.', 400)
   }
 
   const payload = body as Record<string, unknown>
   const action = typeof payload.action === 'string' ? payload.action : ''
 
-  if (action === 'init') return handleJsonInit(request, payload, ctx)
+  if (action === 'init') return handleJsonInit(payload, ctx)
   if (action === 'complete') return handleJsonComplete(payload, ctx)
   if (action === 'abort') return handleJsonAbort(payload, ctx)
-  return ctxJson(ctx, { error: 'Hành động không được hỗ trợ.' }, 400)
+  return ctxRejectAndPenalize(ctx, 'Hành động không được hỗ trợ.', 400)
 }
 
 export async function handleMultipartPublish(
@@ -377,7 +387,7 @@ export async function handleMultipartPublish(
 ): Promise<Response> {
   const contentLength = Number(request.headers.get('content-length') || '0')
   if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
-    return ctxJson(ctx, { error: 'Bộ ảnh vượt quá giới hạn 60 MB.' }, 413)
+    return ctxRejectAndPenalize(ctx, 'Bộ ảnh vượt quá giới hạn 60 MB.', 413)
   }
 
   const useR2 = isR2Configured()
@@ -386,17 +396,12 @@ export async function handleMultipartPublish(
     return ctxJson(ctx, { error: R2_QUOTA_EXCEEDED_ERROR }, 507)
   }
 
-  // Start reading multipart body immediately alongside client IP hashing (no DB stall before reading body).
   const parseStart = performance.now()
   let form: FormData
-  let clientHash: string
   try {
-    ;[form, clientHash] = await Promise.all([
-      request.formData(),
-      hashClient(request, ctx.signingSecret),
-    ])
+    form = await request.formData()
   } catch {
-    return ctxJson(ctx, { error: 'Dữ liệu tải lên không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Dữ liệu tải lên không hợp lệ.', 400)
   }
   const parseDuration = performance.now() - parseStart
 
@@ -410,21 +415,21 @@ export async function handleMultipartPublish(
   const photos = form.getAll('photos').filter(isFile)
 
   if (!allowedPhotoCounts || !allowedPhotoCounts.includes(photos.length)) {
-    return ctxJson(ctx, { error: 'Số lượng ảnh không khớp với bố cục.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Số lượng ảnh không khớp với bố cục.', 400)
   }
   if (!isFile(strip) || !validFile(strip, IMAGE_MIME_TYPES)) {
-    return ctxJson(ctx, { error: 'Ảnh photobooth không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Ảnh photobooth không hợp lệ.', 400)
   }
   const validGif = isFile(loopGif) ? loopGif : null
   if (validGif && !validFile(validGif, GIF_MIME_TYPES)) {
-    return ctxJson(ctx, { error: 'Ảnh động không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Ảnh động không hợp lệ.', 400)
   }
   const validVideo = isFile(movingVideo) ? movingVideo : null
   if (validVideo && !validFile(validVideo, VIDEO_MIME_TYPES)) {
-    return ctxJson(ctx, { error: 'Video chuyển động không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Video chuyển động không hợp lệ.', 400)
   }
   if (photos.some((photo) => !validFile(photo, IMAGE_MIME_TYPES))) {
-    return ctxJson(ctx, { error: 'Một hoặc nhiều ảnh chụp không hợp lệ.' }, 400)
+    return ctxRejectAndPenalize(ctx, 'Một hoặc nhiều ảnh chụp không hợp lệ.', 400)
   }
 
   const totalBytes = [
@@ -434,11 +439,11 @@ export async function handleMultipartPublish(
     ...photos,
   ].reduce((sum, file) => sum + file.size, 0)
   if (totalBytes > MAX_REQUEST_BYTES) {
-    return ctxJson(ctx, { error: 'Bộ ảnh vượt quá giới hạn 60 MB.' }, 413)
+    return ctxRejectAndPenalize(ctx, 'Bộ ảnh vượt quá giới hạn 60 MB.', 413)
   }
 
   const begun = await beginAlbumUpload(ctx, {
-    clientHash,
+    clientHash: ctx.clientHash,
     title,
     message,
     totalBytes,

@@ -1,8 +1,17 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+import {
+  ABUSE_POINTS,
+  AbuseGuard,
+  FreshBypassGuard,
+  NegativeCache,
+  formatBlockMessage,
+} from '../_shared/abuse-guard.ts'
 import { CoalescingLruCache } from './cache.ts'
 import {
   DEFAULT_ALLOWED_PHOTOBOOTH_ORIGIN,
   createR2PresignedGetUrl,
+  extractClientIp,
+  hmacSha256Hex,
   isAllowedOrigin,
   isLocalhostEnabled,
   isR2Configured,
@@ -39,12 +48,13 @@ function corsHeadersFor(
     'Access-Control-Allow-Headers': 'apikey, authorization, content-type, x-client-info',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
     'Access-Control-Max-Age': '86400',
-    'Access-Control-Expose-Headers': 'Server-Timing',
+    'Access-Control-Expose-Headers': 'Server-Timing, Retry-After',
     'Vary': 'Origin',
     'X-Content-Type-Options': 'nosniff',
   }
 }
 
+const textEncoder = new TextEncoder()
 const codePattern = /^[a-z0-9_-]{6,64}$/i
 const signedUrlTtlSeconds = 60 * 60
 const manifestCacheMaxAgeSeconds = 300
@@ -162,6 +172,14 @@ const albumManifestCache = new CoalescingLruCache<AlbumLookupOutcome>({
   maxEntries: 250,
   defaultTtlMs: albumManifestIsolateCacheTtlMs,
 })
+const manifestAbuseGuard = new AbuseGuard()
+const freshBypassGuard = new FreshBypassGuard({ cooldownMs: 30_000, maxEntries: 500 })
+const notFoundCache = new NegativeCache({ ttlMs: 30_000, maxEntries: 250 })
+
+async function hashManifestClient(request: Request, secret: string): Promise<string> {
+  const address = extractClientIp(request.headers)
+  return hmacSha256Hex(textEncoder.encode(secret), `khoanhkhac:manifest-ip:v1:${address}`)
+}
 
 async function getFramesCatalog(config: SupabaseRestConfig): Promise<FrameCatalogItem[]> {
   const now = Date.now()
@@ -317,6 +335,22 @@ Deno.serve(async (request: Request) => {
   }
 
   const dbConfig: SupabaseRestConfig = { url: supabaseUrl, serviceRoleKey }
+  const signingSecret = Deno.env.get('ALBUM_SIGNING_SECRET')?.trim() || serviceRoleKey
+  const clientHash = await hashManifestClient(request, signingSecret)
+
+  const blockState = manifestAbuseGuard.check(clientHash)
+  if (blockState.blocked) {
+    const totalDuration = performance.now() - startedAt
+    return json(
+      corsHeaders,
+      { error: formatBlockMessage(blockState.retryAfterSeconds) },
+      429,
+      {
+        'Retry-After': String(blockState.retryAfterSeconds),
+        'Server-Timing': `abuse;desc="blocked", db;dur=0.0, total;dur=${totalDuration.toFixed(1)}`,
+      },
+    )
+  }
 
   if (isCatalogRequest) {
     const dbStart = performance.now()
@@ -339,10 +373,59 @@ Deno.serve(async (request: Request) => {
 
   const code = requestUrl.searchParams.get('code')?.trim().toLowerCase()
   if (!code || !codePattern.test(code)) {
+    const penalty = manifestAbuseGuard.recordViolation(clientHash, ABUSE_POINTS.MANIFEST_NOT_FOUND_OR_INVALID)
+    if (penalty.blocked) {
+      return json(
+        corsHeaders,
+        { error: formatBlockMessage(penalty.retryAfterSeconds) },
+        429,
+        { 'Retry-After': String(penalty.retryAfterSeconds) },
+      )
+    }
     return json(corsHeaders, { error: 'Mã album không hợp lệ.' }, 400)
   }
 
-  const bypassCache = requestUrl.searchParams.get('fresh') === '1'
+  const requestedFresh = requestUrl.searchParams.get('fresh') === '1'
+  let bypassCache = false
+  if (requestedFresh) {
+    if (freshBypassGuard.allow(code)) {
+      bypassCache = true
+    } else {
+      const penalty = manifestAbuseGuard.recordViolation(clientHash, ABUSE_POINTS.FRESH_CACHE_ABUSE)
+      if (penalty.blocked) {
+        return json(
+          corsHeaders,
+          { error: formatBlockMessage(penalty.retryAfterSeconds) },
+          429,
+          { 'Retry-After': String(penalty.retryAfterSeconds) },
+        )
+      }
+    }
+  }
+
+  if (!bypassCache && notFoundCache.has(code)) {
+    const penalty = manifestAbuseGuard.recordViolation(clientHash, ABUSE_POINTS.MANIFEST_NOT_FOUND_OR_INVALID)
+    const totalDuration = performance.now() - startedAt
+    if (penalty.blocked) {
+      return json(
+        corsHeaders,
+        { error: formatBlockMessage(penalty.retryAfterSeconds) },
+        429,
+        {
+          'Retry-After': String(penalty.retryAfterSeconds),
+          'Server-Timing': `cache;desc="neg-hit", db;dur=0.0, total;dur=${totalDuration.toFixed(1)}`,
+        },
+      )
+    }
+    return json(
+      corsHeaders,
+      { error: 'Album không tồn tại hoặc đã hết hạn.' },
+      404,
+      {
+        'Server-Timing': `cache;desc="neg-hit", db;dur=0.0, total;dur=${totalDuration.toFixed(1)}`,
+      },
+    )
+  }
 
   const resolved = await albumManifestCache.getOrLoad(
     code,
@@ -465,8 +548,22 @@ Deno.serve(async (request: Request) => {
   const totalDuration = performance.now() - startedAt
   const outcome = resolved.value
   if (!outcome.ok) {
+    if (outcome.status === 404) {
+      notFoundCache.set(code)
+      const penalty = manifestAbuseGuard.recordViolation(clientHash, ABUSE_POINTS.MANIFEST_NOT_FOUND_OR_INVALID)
+      if (penalty.blocked) {
+        return json(
+          corsHeaders,
+          { error: formatBlockMessage(penalty.retryAfterSeconds) },
+          429,
+          { 'Retry-After': String(penalty.retryAfterSeconds) },
+        )
+      }
+    }
     return json(corsHeaders, { error: outcome.error }, outcome.status)
   }
+
+  notFoundCache.delete(code)
 
   const reportedDb = resolved.source === 'miss' ? outcome.dbDuration : 0
   const reportedSign = resolved.source === 'miss' ? outcome.signDuration : 0

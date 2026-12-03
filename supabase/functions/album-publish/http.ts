@@ -1,4 +1,9 @@
 import {
+  ABUSE_POINTS,
+  AbuseGuard,
+  formatBlockMessage,
+} from '../_shared/abuse-guard.ts'
+import {
   DEFAULT_ALLOWED_PHOTOBOOTH_ORIGIN,
   deleteR2Object,
   extractClientIp,
@@ -25,6 +30,7 @@ import {
 const DEFAULT_GALLERY_BASE_URL = DEFAULT_ALLOWED_PHOTOBOOTH_ORIGIN
 const UNSIGNED_INT_PATTERN = /^\d+$/
 export const textEncoder = new TextEncoder()
+export const publishAbuseGuard = new AbuseGuard()
 
 export interface BeginUploadRow {
   status: 'ok' | 'rate_limited' | 'quota_exceeded'
@@ -46,6 +52,7 @@ export interface PublishContext {
   galleryBaseUrl: string
   dbConfig: SupabaseRestConfig
   signingSecret: string
+  clientHash: string
 }
 
 export function resolveGalleryBaseUrl(): string {
@@ -94,7 +101,7 @@ export function corsHeadersFor(
     'Access-Control-Allow-Headers': 'apikey, content-type, x-client-info, x-photobooth-client',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Max-Age': '86400',
-    'Access-Control-Expose-Headers': 'Server-Timing',
+    'Access-Control-Expose-Headers': 'Server-Timing, Retry-After',
     'Vary': 'Origin',
     'X-Content-Type-Options': 'nosniff',
   }
@@ -126,6 +133,32 @@ export function ctxJson(
   extraHeaders?: Record<string, string>,
 ): Response {
   return jsonResponse(body, status, ctx.origin, ctx.allowedOrigins, extraHeaders, ctx.allowLocalhost)
+}
+
+export function ctxBlockedResponse(ctx: PublishContext, retryAfterSeconds: number): Response {
+  const totalDuration = performance.now() - ctx.startedAt
+  return ctxJson(
+    ctx,
+    { error: formatBlockMessage(retryAfterSeconds) },
+    429,
+    {
+      'Retry-After': String(retryAfterSeconds),
+      'Server-Timing': `abuse;desc="blocked", db;dur=0.0, total;dur=${totalDuration.toFixed(1)}`,
+    },
+  )
+}
+
+export function ctxRejectAndPenalize(
+  ctx: PublishContext,
+  error: string,
+  status: number,
+  points: number = ABUSE_POINTS.INVALID_PUBLISH_REQUEST,
+): Response {
+  const penalty = publishAbuseGuard.recordViolation(ctx.clientHash, points)
+  if (penalty.blocked) {
+    return ctxBlockedResponse(ctx, penalty.retryAfterSeconds)
+  }
+  return ctxJson(ctx, { error }, status)
 }
 
 export async function hashClient(request: Request, secret: string): Promise<string> {
@@ -226,7 +259,7 @@ export async function loadDraftAlbum(
   }
   const album = albumResult.data?.[0]
   if (!album || album.status !== 'draft') {
-    return { ok: false, response: ctxJson(ctx, { error: messages.invalidError }, 403) }
+    return { ok: false, response: ctxRejectAndPenalize(ctx, messages.invalidError, 403) }
   }
   return { ok: true, album, durationMs }
 }
