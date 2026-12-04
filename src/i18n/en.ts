@@ -1,8 +1,8 @@
 import type { GalleryMessages } from './types'
 
 export const enMessages: GalleryMessages = {
-  documentTitle: 'Khoảnh Khắc Live Gallery',
-  brandHomeAria: 'Khoảnh Khắc Live Gallery - Home',
+  documentTitle: 'ITMOment Gallery',
+  brandHomeAria: 'ITMOment Gallery - Home',
   languageSwitcherLabel: 'Choose language',
   cycleLanguageAria: (nextName) => `Switch language to ${nextName}`,
   theme: {
@@ -33,7 +33,7 @@ export const enMessages: GalleryMessages = {
     diyAction: 'Create a strip now',
     contactSheetBar: '35MM CONTACT SHEET',
     mediaTag: 'PHOTO · LIVE VIDEO',
-    footerBrand: 'Khoảnh Khắc Photobooth',
+    footerBrand: 'ITMOment Booth',
     footerMono: '35MM ARCHIVAL GALLERY',
   },
   status: {
@@ -244,7 +244,7 @@ export const enMessages: GalleryMessages = {
     loadingFrames: 'Loading photobooth frames...',
     stepFilterTitle: '4. Color filter',
     captionLabel: 'Print caption',
-    captionPlaceholder: 'Example: KHOẢNH KHẮC',
+    captionPlaceholder: 'Example: ITMOMENT',
     showDateLabel: 'Stamp date on frame',
     needMorePhotosHint: (missing, total) => `Pick ${missing} more photo(s) to complete this ${total}-photo strip.`,
     readyHint: 'All slots filled! Tap “Decorate” to add stickers & collage backgrounds, or “Save photo” now.',

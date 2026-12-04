@@ -1,8 +1,8 @@
 import type { GalleryMessages } from './types'
 
 export const viMessages: GalleryMessages = {
-  documentTitle: 'Khoảnh Khắc Live Gallery',
-  brandHomeAria: 'Khoảnh Khắc Live Gallery - Trang chủ',
+  documentTitle: 'ITMOment Gallery',
+  brandHomeAria: 'ITMOment Gallery - Trang chủ',
   languageSwitcherLabel: 'Chọn ngôn ngữ',
   cycleLanguageAria: (nextName) => `Đổi ngôn ngữ sang ${nextName}`,
   theme: {
@@ -33,7 +33,7 @@ export const viMessages: GalleryMessages = {
     diyAction: 'Tự ghép ảnh ngay',
     contactSheetBar: '35MM CONTACT SHEET',
     mediaTag: 'ẢNH · LIVE VIDEO',
-    footerBrand: 'Khoảnh Khắc Photobooth',
+    footerBrand: 'ITMOment Booth',
     footerMono: '35MM ARCHIVAL GALLERY',
   },
   status: {
@@ -244,7 +244,7 @@ export const viMessages: GalleryMessages = {
     loadingFrames: 'Đang tải kho khung photobooth...',
     stepFilterTitle: '4. Bộ lọc màu',
     captionLabel: 'Chữ chân ảnh',
-    captionPlaceholder: 'Ví dụ: KHOẢNH KHẮC',
+    captionPlaceholder: 'Ví dụ: ITMOMENT',
     showDateLabel: 'In ngày chụp trên khung',
     needMorePhotosHint: (missing, total) => `Chọn thêm ${missing} ảnh nữa để hoàn tất bộ ${total} ảnh.`,
     readyHint: 'Đã đủ ảnh! Bấm “Trang trí & Nền” để gắn sticker hoặc “Lưu ảnh” để lưu ngay về máy.',

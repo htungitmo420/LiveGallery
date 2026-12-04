@@ -120,8 +120,8 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
     >
       <span aria-hidden="true" className="brand__mark"><CameraMark size={20} /></span>
       <span className={compact ? undefined : 'brand__text'}>
-        <strong>Khoảnh Khắc</strong>
-        <small>LIVE GALLERY</small>
+        <strong>ITMOment</strong>
+        <small>GALLERY</small>
       </span>
     </a>
   )

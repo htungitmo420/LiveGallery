@@ -192,7 +192,7 @@ export async function fetchAlbum(
   const normalized = normalizeShareCode(code)
 
   if (!endpoint) {
-    throw new Error('LiveGallery chưa được kết nối với máy chủ album.')
+    throw new Error('ITMOment Gallery chưa được kết nối với máy chủ album.')
   }
   if (!normalized) {
     throw new Error('Mã album không hợp lệ.')

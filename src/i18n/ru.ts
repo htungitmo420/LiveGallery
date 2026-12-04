@@ -1,8 +1,8 @@
 import type { GalleryMessages } from './types'
 
 export const ruMessages: GalleryMessages = {
-  documentTitle: 'Khoảnh Khắc Live Gallery',
-  brandHomeAria: 'Khoảnh Khắc Live Gallery — Главная',
+  documentTitle: 'ITMOment Gallery',
+  brandHomeAria: 'ITMOment Gallery — Главная',
   languageSwitcherLabel: 'Выбор языка',
   cycleLanguageAria: (nextName) => `Переключить язык на ${nextName}`,
   theme: {
@@ -33,7 +33,7 @@ export const ruMessages: GalleryMessages = {
     diyAction: 'Создать фотополосу',
     contactSheetBar: '35ММ КОНТАКТ-ЛИСТ',
     mediaTag: 'ФОТО · LIVE ВИДЕО',
-    footerBrand: 'Khoảnh Khắc Photobooth',
+    footerBrand: 'ITMOment Booth',
     footerMono: '35MM ARCHIVAL GALLERY',
   },
   status: {
@@ -244,7 +244,7 @@ export const ruMessages: GalleryMessages = {
     loadingFrames: 'Загружаем рамки фотобудки...',
     stepFilterTitle: '4. Фильтр цвета',
     captionLabel: 'Подпись на рамке',
-    captionPlaceholder: 'Например: KHOẢNH KHẮC',
+    captionPlaceholder: 'Например: ITMOMENT',
     showDateLabel: 'Печатать дату',
     needMorePhotosHint: (missing, total) => `Добавьте ещё ${missing} фото, чтобы собрать макет из ${total} кадров.`,
     readyHint: 'Все кадры на месте! Нажмите «Декор и фон» для стикеров или «Сохранить» прямо сейчас.',

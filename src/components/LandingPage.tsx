@@ -204,7 +204,7 @@ export function LandingPage({
                   <span className="archival-print__stamp">04A</span>
                 </div>
                 <div className="archival-print__caption">
-                  <p>Khoảnh Khắc</p>
+                  <p>ITMOment</p>
                   <small>35MM ARCHIVAL PRINT</small>
                 </div>
               </div>

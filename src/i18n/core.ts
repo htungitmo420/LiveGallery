@@ -22,9 +22,9 @@ const ERROR_TRANSLATIONS: Record<string, { en: string; ru: string }> = {
     en: 'Invalid album code.',
     ru: 'Неверный код альбома.',
   },
-  'LiveGallery chưa được kết nối với máy chủ album.': {
-    en: 'LiveGallery is not connected to the album server yet.',
-    ru: 'LiveGallery пока не подключён к серверу альбомов.',
+  'ITMOment Gallery chưa được kết nối với máy chủ album.': {
+    en: 'ITMOment Gallery is not connected to the album server yet.',
+    ru: 'ITMOment Gallery пока не подключён к серверу альбомов.',
   },
   'Không thể tải album lúc này.': {
     en: 'Unable to load the album right now.',

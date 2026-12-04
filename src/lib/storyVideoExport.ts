@@ -120,7 +120,7 @@ export async function exportStoryVideoFile(
 
       ctx.fillStyle = '#e5a93c'
       ctx.font = '600 20px "JetBrains Mono", monospace'
-      ctx.fillText('35MM LIVE STRIP · KHOẢNH KHẮC', canvas.width / 2, canvas.height - 86)
+      ctx.fillText('35MM LIVE STRIP · ITMOMENT', canvas.width / 2, canvas.height - 86)
     }
 
     let rafId = 0
