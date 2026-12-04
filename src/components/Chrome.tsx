@@ -27,6 +27,7 @@ export type IconName =
   | 'image'
   | 'moon'
   | 'qr'
+  | 'snowflake'
   | 'sun'
   | 'video'
 
@@ -76,6 +77,12 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
       <rect height="6.5" width="6.5" x="14" y="3.5" />
       <rect height="6.5" width="6.5" x="3.5" y="14" />
       <path d="M14 14h2.5v2.5H14zM19 14h1.5M14 19.5h3M19 17.5v3" />
+    </>
+  ),
+  snowflake: (
+    <>
+      <path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25l-16.4 9.5" />
+      <path d="m9.5 4.8 2.5 2.4 2.5-2.4M9.5 19.2l2.5-2.4 2.5 2.4" />
     </>
   ),
   sun: (
@@ -180,23 +187,29 @@ export function ThemeToggleButton({
   compact?: boolean
 }) {
   const { messages } = useLocale()
-  const isLight = theme === 'light'
-  const label = isLight ? messages.theme.toDark : messages.theme.toLight
+  const nextLabel = theme === 'winter'
+    ? messages.theme.toDark
+    : theme === 'dark'
+      ? messages.theme.toLight
+      : messages.theme.toWinter
+  const currentIcon: IconName = theme === 'winter' ? 'snowflake' : theme === 'dark' ? 'moon' : 'sun'
+  const currentShort = theme === 'winter'
+    ? messages.theme.winterShort
+    : theme === 'dark'
+      ? messages.theme.darkShort
+      : messages.theme.lightShort
+
   return (
     <button
-      aria-label={label}
-      aria-pressed={isLight}
+      aria-label={nextLabel}
+      aria-pressed={theme === 'winter'}
       className={compact ? 'theme-toggle theme-toggle--compact' : 'theme-toggle'}
       onClick={onToggle}
-      title={label}
+      title={nextLabel}
       type="button"
     >
-      <Icon name={isLight ? 'moon' : 'sun'} size={16} />
-      {!compact && (
-        <span className="theme-toggle__label">
-          {isLight ? messages.theme.darkShort : messages.theme.lightShort}
-        </span>
-      )}
+      <Icon name={currentIcon} size={16} />
+      {!compact && <span className="theme-toggle__label">{currentShort}</span>}
     </button>
   )
 }

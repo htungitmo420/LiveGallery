@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import './App.css'
 import { AlbumViewer } from './components/AlbumViewer'
 import { LandingPage } from './components/LandingPage'
+import { SnowfallOverlay } from './components/SnowfallOverlay'
 import { ErrorState, LoadingState } from './components/StatusViews'
 import { type ThemeMode, useTheme } from './hooks/useTheme'
 import { LocaleProvider } from './i18n/LocaleContext'
@@ -80,41 +81,54 @@ function LiveGalleryApp() {
   }, [])
 
   const shareCode = getShareCodeFromPath(pathname)
+  const snowOverlay = theme === 'winter' ? <SnowfallOverlay /> : null
+
   if (shareCode) {
-    return <AlbumRoute code={shareCode} onToggleTheme={toggleTheme} theme={theme} />
+    return (
+      <>
+        {snowOverlay}
+        <AlbumRoute code={shareCode} onToggleTheme={toggleTheme} theme={theme} />
+      </>
+    )
   }
 
   if (isCreateRoute(pathname)) {
     return (
-      <Suspense
-        fallback={(
-          <div className="status-card" style={{ margin: '48px auto' }}>
-            <div className="film-loader" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-              <span />
+      <>
+        {snowOverlay}
+        <Suspense
+          fallback={(
+            <div className="status-card" style={{ margin: '48px auto' }}>
+              <div className="film-loader" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+              <h1>{messages.diy.openingStudio}</h1>
             </div>
-            <h1>{messages.diy.openingStudio}</h1>
-          </div>
-        )}
-      >
-        <DiyPhotoboothStudio
-          onBackHome={() => navigate('/')}
-          onToggleTheme={toggleTheme}
-          theme={theme}
-        />
-      </Suspense>
+          )}
+        >
+          <DiyPhotoboothStudio
+            onBackHome={() => navigate('/')}
+            onToggleTheme={toggleTheme}
+            theme={theme}
+          />
+        </Suspense>
+      </>
     )
   }
 
   return (
-    <LandingPage
-      onOpenCreate={() => navigate('/create')}
-      onPrefetchCreate={() => void loadDiyStudio()}
-      onToggleTheme={toggleTheme}
-      theme={theme}
-    />
+    <>
+      {snowOverlay}
+      <LandingPage
+        onOpenCreate={() => navigate('/create')}
+        onPrefetchCreate={() => void loadDiyStudio()}
+        onToggleTheme={toggleTheme}
+        theme={theme}
+      />
+    </>
   )
 }
 

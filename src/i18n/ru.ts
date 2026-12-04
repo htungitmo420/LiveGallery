@@ -6,8 +6,10 @@ export const ruMessages: GalleryMessages = {
   languageSwitcherLabel: 'Выбор языка',
   cycleLanguageAria: (nextName) => `Переключить язык на ${nextName}`,
   theme: {
+    toWinter: 'Переключить на зимнюю тему со снегом',
     toDark: 'Переключить на тёмную тему',
     toLight: 'Переключить на светлую тему',
+    winterShort: 'Снег',
     darkShort: 'Тёмная',
     lightShort: 'Светлая',
   },

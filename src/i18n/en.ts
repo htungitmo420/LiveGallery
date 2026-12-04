@@ -6,8 +6,10 @@ export const enMessages: GalleryMessages = {
   languageSwitcherLabel: 'Choose language',
   cycleLanguageAria: (nextName) => `Switch language to ${nextName}`,
   theme: {
+    toWinter: 'Switch to winter snow theme',
     toDark: 'Switch to darkroom mode',
     toLight: 'Switch to light mode',
+    winterShort: 'Snow',
     darkShort: 'Dark',
     lightShort: 'Light',
   },

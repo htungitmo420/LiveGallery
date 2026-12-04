@@ -21,8 +21,10 @@ export interface GalleryMessages {
   languageSwitcherLabel: string
   cycleLanguageAria: (nextLanguageName: string) => string
   theme: {
+    toWinter: string
     toDark: string
     toLight: string
+    winterShort: string
     darkShort: string
     lightShort: string
   }

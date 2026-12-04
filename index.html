@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="winter">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#11100f" />
+    <meta name="theme-color" content="#15181e" />
     <meta name="description" content="Xem, trang trí và tải những khoảnh khắc từ ITMOment Booth." />
     <meta property="og:title" content="ITMOment Gallery" />
     <meta property="og:description" content="Album ảnh và Moving PhotoStrip từ ITMOment Booth." />
@@ -26,10 +26,11 @@
     <title>ITMOment Gallery</title>
     <script>
       try {
-        if (localStorage.getItem('khoanhkhac-theme') === 'light') {
-          document.documentElement.dataset.theme = 'light'
+        var t = localStorage.getItem('khoanhkhac-theme')
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.dataset.theme = t
           var meta = document.querySelector('meta[name="theme-color"]')
-          if (meta) meta.setAttribute('content', '#f3efe6')
+          if (meta) meta.setAttribute('content', t === 'light' ? '#f3efe6' : '#11100f')
         }
       } catch (e) {}
     </script>

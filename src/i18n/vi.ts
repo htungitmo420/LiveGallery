@@ -6,8 +6,10 @@ export const viMessages: GalleryMessages = {
   languageSwitcherLabel: 'Chọn ngôn ngữ',
   cycleLanguageAria: (nextName) => `Đổi ngôn ngữ sang ${nextName}`,
   theme: {
+    toWinter: 'Chuyển sang giao diện tuyết rơi',
     toDark: 'Chuyển sang phòng tối',
     toLight: 'Chuyển sang giao diện sáng',
+    winterShort: 'Tuyết',
     darkShort: 'Tối',
     lightShort: 'Sáng',
   },

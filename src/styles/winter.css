@@ -1,0 +1,206 @@
+/* ==========================================================================
+   Winter Snow Theme (Manytask NY inspired): Crisp Slate Night + Snow Caps
+   ========================================================================== */
+
+:root[data-theme='winter'] {
+  color-scheme: dark;
+  --bg: #15181e;
+  --surface: #1c2028;
+  --surface-2: #242a34;
+  --stage: #0f1217;
+  --light-table: #11151d;
+  --ink: #f1f5fb;
+  --muted: #9aa7b8;
+  --line: #2e3644;
+  --line-strong: #49566b;
+  --accent: #7cc4fa;
+  --accent-hover: #9bd4ff;
+  --accent-ink: #0b1420;
+  --accent-text: #8cd0ff;
+  --accent-soft: rgba(124, 196, 250, 0.14);
+  --accent-soft-hover: rgba(124, 196, 250, 0.24);
+  --accent-border: rgba(124, 196, 250, 0.45);
+  --status-ok: #79e2b3;
+  --status-ok-bg: rgba(121, 226, 179, 0.14);
+  --status-ok-solid: #1e6b4a;
+  --stage-ink: #f1f5fb;
+  --stage-muted: #9aa7b8;
+  --stage-line: #2e3644;
+  --stage-line-strong: #49566b;
+  --stage-accent: #7cc4fa;
+  --sprocket-hole: #0d1016;
+  --focus-ring: rgba(124, 196, 250, 0.5);
+  --shadow-print: 0 24px 52px rgba(4, 8, 16, 0.62), 0 4px 12px rgba(4, 8, 16, 0.4);
+  --shadow-modal: 0 28px 68px rgba(4, 8, 16, 0.72);
+}
+
+.snowfall-overlay {
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  width: 100%;
+  z-index: 35;
+}
+
+/* Subtle winter night frost vignette */
+:root[data-theme='winter'] body {
+  background-image:
+    radial-gradient(ellipse 85% 42% at 50% -8%, rgba(124, 196, 250, 0.08), transparent 70%);
+}
+
+/* Crisp frosted snowdrifts resting on top edges of cards & panels */
+:root[data-theme='winter'] .claim-stub,
+:root[data-theme='winter'] .diy-card,
+:root[data-theme='winter'] .recent-albums,
+:root[data-theme='winter'] .status-card,
+:root[data-theme='winter'] .viewer,
+:root[data-theme='winter'] .album-strip__count,
+:root[data-theme='winter'] .save-photo-modal,
+:root[data-theme='winter'] .save-all-modal,
+:root[data-theme='winter'] .diy-panel,
+:root[data-theme='winter'] .decor-panel,
+:root[data-theme='winter'] .empty-album {
+  border-color: rgba(186, 212, 240, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  position: relative;
+}
+
+:root[data-theme='winter'] .diy-panel,
+:root[data-theme='winter'] .decor-panel {
+  overflow-x: hidden;
+}
+
+:root[data-theme='winter'] .claim-stub::before,
+:root[data-theme='winter'] .diy-card::before,
+:root[data-theme='winter'] .recent-albums::before,
+:root[data-theme='winter'] .status-card::before,
+:root[data-theme='winter'] .viewer::before,
+:root[data-theme='winter'] .album-strip__count::before,
+:root[data-theme='winter'] .save-photo-modal::before,
+:root[data-theme='winter'] .save-all-modal::before,
+:root[data-theme='winter'] .diy-panel::before,
+:root[data-theme='winter'] .decor-panel::before,
+:root[data-theme='winter'] .empty-album::before {
+  background:
+    radial-gradient(14px 6px at 12% 100%, #ffffff 68%, transparent 72%),
+    radial-gradient(22px 7px at 34% 100%, #f4f9ff 68%, transparent 72%),
+    radial-gradient(16px 6px at 58% 100%, #ffffff 68%, transparent 72%),
+    radial-gradient(24px 7px at 82% 100%, #eef6ff 68%, transparent 72%),
+    linear-gradient(180deg, #ffffff 0%, #eaf4ff 68%, rgba(208, 232, 255, 0.92) 100%);
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 5px 5px;
+  box-shadow: 0 2px 8px rgba(158, 208, 255, 0.24);
+  content: '';
+  height: 5px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 4;
+}
+
+/* Signature delicate icicles beneath the snow cap on highlight boxes (Manytask NY style) */
+:root[data-theme='winter'] .claim-stub::after,
+:root[data-theme='winter'] .diy-card::after,
+:root[data-theme='winter'] .album-strip__count::after,
+:root[data-theme='winter'] .status-card::after {
+  background:
+    conic-gradient(from 165deg at 50% 100%, rgba(235, 246, 255, 0.92) 0 30deg, transparent 32deg) 14px 0 / 8px 8px no-repeat,
+    conic-gradient(from 165deg at 50% 100%, rgba(210, 234, 255, 0.8) 0 30deg, transparent 32deg) 24px 0 / 5px 5px no-repeat,
+    conic-gradient(from 165deg at 50% 100%, rgba(235, 246, 255, 0.92) 0 30deg, transparent 32deg) calc(100% - 18px) 0 / 7px 9px no-repeat,
+    conic-gradient(from 165deg at 50% 100%, rgba(210, 234, 255, 0.78) 0 30deg, transparent 32deg) calc(100% - 30px) 0 / 5px 5px no-repeat;
+  content: '';
+  height: 10px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 4px;
+  z-index: 4;
+}
+
+/* Frosty active state on winter toggle button */
+:root[data-theme='winter'] .theme-toggle {
+  border-color: rgba(124, 196, 250, 0.42);
+  color: #cfeaff;
+}
+:root[data-theme='winter'] .theme-toggle:hover {
+  border-color: #9bd4ff;
+  color: #ffffff;
+}
+
+/* Corner Pine Tree & Snowman Decorations */
+@keyframes winter-twinkle {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.winter-corners {
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  user-select: none;
+  z-index: 34;
+}
+
+.winter-corner {
+  bottom: 0;
+  filter: drop-shadow(0 6px 14px rgba(5, 10, 20, 0.48));
+  opacity: 0.92;
+  position: fixed;
+}
+
+.winter-corner--left {
+  left: 12px;
+}
+
+.winter-corner--right {
+  right: 12px;
+}
+
+.winter-tree {
+  display: block;
+  height: auto;
+  width: 78px;
+}
+
+.winter-snowman {
+  display: block;
+  height: auto;
+  width: 68px;
+}
+
+.winter-light--1 { animation: winter-twinkle 2.4s ease-in-out infinite; }
+.winter-light--2 { animation: winter-twinkle 3.1s ease-in-out 0.8s infinite; }
+.winter-light--3 { animation: winter-twinkle 2.8s ease-in-out 1.5s infinite; }
+
+@media (max-width: 960px) {
+  .winter-corner {
+    opacity: 0.72;
+  }
+  .winter-tree {
+    width: 56px;
+  }
+  .winter-snowman {
+    width: 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .winter-corner--left { left: 4px; }
+  .winter-corner--right { right: 4px; }
+  .winter-corner { opacity: 0.55; }
+  .winter-tree { width: 42px; }
+  .winter-snowman { width: 38px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-light--1,
+  .winter-light--2,
+  .winter-light--3 {
+    animation: none;
+    opacity: 0.95;
+  }
+}
+
