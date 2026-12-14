@@ -9,18 +9,28 @@ import {
   removeRecentAlbumEntry,
   type RecentAlbumEntry,
 } from '../lib/recentAlbums'
+import { isModifiedClick, preconnectSuiteOrigin } from '../lib/suiteLinks'
 import { BrandLogo, Icon, LanguageSwitch, ThemeToggleButton, ViewfinderCorners } from './Chrome'
+import { SuiteModeDial } from './SuiteSwitcher'
 
 export function LandingPage({
   theme,
   onToggleTheme,
   onOpenCreate,
   onPrefetchCreate,
+  boothUrl,
+  switchingToBooth,
+  arrivedFromBooth = false,
+  onSwitchToBooth,
 }: {
   theme: ThemeMode
   onToggleTheme: () => void
   onOpenCreate: () => void
   onPrefetchCreate?: () => void
+  boothUrl: string
+  switchingToBooth: boolean
+  arrivedFromBooth?: boolean
+  onSwitchToBooth: () => void
 }) {
   const { locale, messages } = useLocale()
   const [value, setValue] = useState('')
@@ -50,9 +60,17 @@ export function LandingPage({
   return (
     <div className="landing">
       <header className="landing__header">
-        <BrandLogo />
+        <div className="landing__brand-group">
+          <BrandLogo hideSubtitle />
+          <span className="header-divider" aria-hidden="true">/</span>
+          <SuiteModeDial
+            arrivedFromBooth={arrivedFromBooth}
+            boothUrl={boothUrl}
+            onSwitchToBooth={onSwitchToBooth}
+            switching={switchingToBooth}
+          />
+        </div>
         <div className="header-tools">
-          <span className="header-note">{messages.landing.privacyNote}</span>
           <LanguageSwitch compact />
           <ThemeToggleButton onToggle={onToggleTheme} theme={theme} />
         </div>
@@ -89,8 +107,11 @@ export function LandingPage({
               </div>
               <button className="claim-stub__submit" type="submit">{messages.landing.claimSubmit}</button>
             </div>
-            <p aria-live="polite" className="claim-stub__message">
-              {invalidCode ? messages.landing.claimInvalid : ''}
+            <p
+              aria-live="polite"
+              className={invalidCode ? 'claim-stub__message' : 'claim-stub__message claim-stub__message--hint'}
+            >
+              {invalidCode ? messages.landing.claimInvalid : messages.landing.claimRetentionHint}
             </p>
           </form>
 
@@ -214,7 +235,21 @@ export function LandingPage({
       </main>
 
       <footer className="landing__footer">
-        <span>{messages.landing.footerBrand}</span>
+        <a
+          aria-label={messages.landing.openBoothAria}
+          className="footer-suite-link"
+          href={boothUrl}
+          onClick={(event) => {
+            if (isModifiedClick(event)) return
+            event.preventDefault()
+            onSwitchToBooth()
+          }}
+          onFocus={() => preconnectSuiteOrigin(boothUrl)}
+          onPointerEnter={() => preconnectSuiteOrigin(boothUrl)}
+        >
+          <Icon name="camera" size={13} />
+          <span>{messages.landing.footerBrand}</span>
+        </a>
         <span className="footer-mono">{messages.landing.footerMono}</span>
       </footer>
     </div>

@@ -18,6 +18,12 @@
   justify-content: space-between;
   min-height: 64px;
 }
+.landing__brand-group {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
 
 .hero {
   align-items: center;
@@ -200,6 +206,12 @@
   font-weight: 600;
   margin: 8px 0 0;
   min-height: 18px;
+}
+.claim-stub__message--hint {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 /* Standalone DIY Photobooth Entry Card */
@@ -634,6 +646,16 @@
   gap: 12px;
   justify-content: space-between;
   min-height: 48px;
+}
+.footer-suite-link {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  gap: 5px;
+  transition: color 140ms ease;
+}
+.footer-suite-link:hover {
+  color: var(--accent-text);
 }
 .footer-mono {
   font-family: var(--font-mono);

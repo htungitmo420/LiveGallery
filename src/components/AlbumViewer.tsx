@@ -11,7 +11,7 @@ import type { ThemeMode } from '../hooks/useTheme'
 import { localizeErrorMessage } from '../i18n/core'
 import { useLocale } from '../i18n/useLocale'
 import type { ManualSaveState } from '../SavePhotoModal'
-import { formatAlbumDate, padFrame } from '../lib/format'
+import { formatAlbumDate, formatShortExpiryDate, getAlbumRetentionInfo, padFrame } from '../lib/format'
 import {
   buildAlbumPath,
   downloadAllGalleryMedia,
@@ -25,7 +25,9 @@ import {
 } from '../lib/gallery'
 import { recordRecentAlbum } from '../lib/recentAlbums'
 import { exportStoryVideoFile } from '../lib/storyVideoExport'
+import { isModifiedClick, preconnectSuiteOrigin } from '../lib/suiteLinks'
 import { BrandLogo, Icon, LanguageSwitch, ThemeToggleButton, ViewfinderCorners } from './Chrome'
+import { SuiteModeDial } from './SuiteSwitcher'
 import type { SaveAllModalState } from './SaveAllModal'
 
 const loadDecorStudio = () => import('../DecorStudio').then((mod) => ({ default: mod.DecorStudio }))
@@ -96,11 +98,19 @@ export function AlbumViewer({
   onRefresh,
   theme,
   onToggleTheme,
+  boothUrl,
+  switchingToBooth,
+  arrivedFromBooth = false,
+  onSwitchToBooth,
 }: {
   album: GalleryAlbum
   onRefresh: () => Promise<GalleryAlbum>
   theme: ThemeMode
   onToggleTheme: () => void
+  boothUrl: string
+  switchingToBooth: boolean
+  arrivedFromBooth?: boolean
+  onSwitchToBooth: () => void
 }) {
   const { locale, messages } = useLocale()
   const [activeIndex, setActiveIndex] = useState(0)
@@ -114,6 +124,7 @@ export function AlbumViewer({
   const [manualSave, setManualSave] = useState<ManualSaveState | null>(null)
   const [saveAllModal, setSaveAllModal] = useState<SaveAllModalState | null>(null)
   const [qrOpen, setQrOpen] = useState(false)
+  const [expandedRetentionCode, setExpandedRetentionCode] = useState('')
   const [notice, setNotice] = useState('')
   const viewerRef = useRef<HTMLDivElement>(null)
   const pointerStart = useRef<number | null>(null)
@@ -121,6 +132,15 @@ export function AlbumViewer({
   const current = album.items[activeIndex]
   const movingVideo = album.items.find((item) => item.kind === 'video')
   const heroLoaded = loadedAlbumCode === album.shareCode
+  const retentionOpen = expandedRetentionCode === album.shareCode
+  const retention = getAlbumRetentionInfo(album.createdAt, album.expiresAt)
+  const expiryDateLabel = retention ? formatShortExpiryDate(retention.expiresAt, locale) : null
+  const retentionChipLabel = retention?.isExpiringSoon
+    ? messages.viewer.retentionSoon(retention.daysLeft)
+    : expiryDateLabel
+      ? messages.viewer.retentionUntil(expiryDateLabel)
+      : messages.viewer.retentionFallback
+  const retentionDetailText = messages.viewer.retentionDetail(expiryDateLabel)
   const albumShareUrl = `${window.location.origin}${buildAlbumPath(album.shareCode)}${locale === 'vi' ? '' : `?lang=${locale}`}`
 
   useEffect(() => {
@@ -411,6 +431,26 @@ export function AlbumViewer({
               <span className="album-strip__code">#{album.shareCode.toUpperCase()}</span>
               <span aria-hidden="true">·</span>
               <span>{formatAlbumDate(album.createdAt, locale)}</span>
+              <span aria-hidden="true">·</span>
+              <button
+                aria-expanded={retentionOpen}
+                aria-label={messages.viewer.retentionToggleAria}
+                className={
+                  retention?.isExpiringSoon
+                    ? 'album-strip__expiry album-strip__expiry--soon'
+                    : 'album-strip__expiry'
+                }
+                onClick={() =>
+                  setExpandedRetentionCode((currentCode) =>
+                    currentCode === album.shareCode ? '' : album.shareCode,
+                  )
+                }
+                title={retentionDetailText}
+                type="button"
+              >
+                <Icon name="clock" size={12} />
+                <span>{retentionChipLabel}</span>
+              </button>
             </p>
           </div>
           <div className="album-strip__right">
@@ -472,6 +512,13 @@ export function AlbumViewer({
             </div>
           </div>
         </section>
+
+        {retentionOpen && (
+          <p className="album-retention-note" role="note">
+            <Icon name="clock" size={14} />
+            <span>{retentionDetailText}</span>
+          </p>
+        )}
 
         {album.message && <blockquote className="album-message">“{album.message}”</blockquote>}
 
@@ -584,6 +631,23 @@ export function AlbumViewer({
                 })}
               </div>
             </div>
+            <p className="album-retention-footnote">
+              <Icon name="clock" size={12} />
+              <span>{retentionDetailText}</span>
+            </p>
+            <div className="album-mobile-links">
+              <SuiteModeDial
+                arrivedFromBooth={arrivedFromBooth}
+                boothUrl={boothUrl}
+                compact
+                onSwitchToBooth={onSwitchToBooth}
+                switching={switchingToBooth}
+              />
+              <a className="album-mobile-links__back" href="/">
+                <Icon name="arrow-left" size={14} />
+                <span>{messages.viewer.openAnotherAlbum}</span>
+              </a>
+            </div>
           </>
         ) : (
           <div className="empty-album">
@@ -596,10 +660,27 @@ export function AlbumViewer({
 
       <footer className="gallery__footer">
         <span>{messages.viewer.footerHint}</span>
-        <a href="/">
-          <Icon name="arrow-left" size={15} />
-          <span>{messages.viewer.openAnotherAlbum}</span>
-        </a>
+        <div className="gallery__footer-links">
+          <a href="/">
+            <Icon name="arrow-left" size={15} />
+            <span>{messages.viewer.openAnotherAlbum}</span>
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            aria-label={messages.viewer.openBoothAria}
+            href={boothUrl}
+            onClick={(event) => {
+              if (isModifiedClick(event)) return
+              event.preventDefault()
+              onSwitchToBooth()
+            }}
+            onFocus={() => preconnectSuiteOrigin(boothUrl)}
+            onPointerEnter={() => preconnectSuiteOrigin(boothUrl)}
+          >
+            <Icon name="camera" size={14} />
+            <span>{messages.viewer.openBoothAction}</span>
+          </a>
+        </div>
       </footer>
 
       {manualSave && (

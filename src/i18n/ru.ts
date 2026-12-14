@@ -14,7 +14,12 @@ export const ruMessages: GalleryMessages = {
     lightShort: 'Светлая',
   },
   landing: {
-    privacyNote: 'Личные фото по коду доступа',
+    privacyNote: 'Личные фото по коду · Хранятся 30 дней',
+    suiteNavAria: 'Переключить режим ITMOment',
+    boothModeLabel: 'Booth',
+    galleryModeLabel: 'Gallery',
+    openBoothAria: 'Перейти в ITMOment Booth для съёмки',
+    switchingToBooth: 'Открываем ITMOment Booth…',
     heroTitleLine1: 'Откройте вашу',
     heroTitleLine2: 'фотоплёнку.',
     heroLead: 'Введите код с печатной полосы фотобудки или отсканируйте QR-код, чтобы посмотреть все кадры, украсить их стикерами и сохранить оригиналы на телефон.',
@@ -23,6 +28,7 @@ export const ruMessages: GalleryMessages = {
     claimPlaceholder: 'Например: D44092',
     claimSubmit: 'Открыть',
     claimInvalid: 'Код альбома должен содержать от 6 до 64 символов (буквы, цифры, дефис или подчёркивание).',
+    claimRetentionHint: 'Плёнка хранится 30 дней, затем автоматически удаляется ради приватности.',
     recentTitle: 'Недавние альбомы',
     recentHint: 'Сохраняются на этом устройстве, чтобы открывать альбомы без ввода кода.',
     recentFrameCount: (count) => `${count} фото`,
@@ -85,8 +91,19 @@ export const ruMessages: GalleryMessages = {
     viewFrameAria: (frame) => `Показать кадр ${frame}`,
     emptyTitle: 'В альбоме пока нет фото',
     emptyDesc: 'Снимки появятся здесь сразу после загрузки с фотобудки.',
-    footerHint: 'Используйте стрелки или свайп для переключения кадров',
+    retentionUntil: (date) => `До ${date}`,
+    retentionSoon: (daysLeft) =>
+      daysLeft <= 1 ? 'Истекает сегодня · Сохраните' : `Осталось ${daysLeft} дн. · Сохраните`,
+    retentionFallback: 'Хранится 30 дн.',
+    retentionDetail: (date) =>
+      date
+        ? `Фото хранятся 30 дней (до ${date}), затем автоматически удаляются ради приватности. Сохраните любимые кадры на устройство.`
+        : 'Фото хранятся 30 дней, затем автоматически удаляются ради приватности. Сохраните любимые кадры на устройство.',
+    retentionToggleAria: 'Подробнее о хранении фото 30 дней',
+    footerHint: 'Фото удаляются через 30 дней · Стрелки или свайп для переключения',
     openAnotherAlbum: 'Другой альбом',
+    openBoothAction: 'Снять в Booth',
+    openBoothAria: 'Открыть ITMOment Booth для новой фотосессии',
     sharedNotice: 'Выберите «Сохранить изображение» / «Фото» в открывшемся меню.',
     sharedModalNotice: 'Открыто меню сохранения в галерею.',
     refreshError: 'Не удалось обновить фото. Попробуйте перезагрузить страницу.',

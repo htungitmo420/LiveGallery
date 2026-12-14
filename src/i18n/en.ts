@@ -14,7 +14,12 @@ export const enMessages: GalleryMessages = {
     lightShort: 'Light',
   },
   landing: {
-    privacyNote: 'Private photos via share code',
+    privacyNote: 'Private via share code · Kept 30 days',
+    suiteNavAria: 'Switch ITMOment mode',
+    boothModeLabel: 'Booth',
+    galleryModeLabel: 'Gallery',
+    openBoothAria: 'Switch to ITMOment Booth to take photos',
+    switchingToBooth: 'Opening ITMOment Booth…',
     heroTitleLine1: 'Open your',
     heroTitleLine2: 'film roll.',
     heroLead: 'Enter the code printed on your photobooth strip or scan the booth QR to view every frame, decorate with stickers, and save originals directly to your phone.',
@@ -23,6 +28,7 @@ export const enMessages: GalleryMessages = {
     claimPlaceholder: 'Example: D44092',
     claimSubmit: 'Open album',
     claimInvalid: 'Album code must be 6 to 64 characters (letters, numbers, hyphen, or underscore).',
+    claimRetentionHint: 'Film rolls stay online for 30 days, then clear automatically for your privacy.',
     recentTitle: 'Recently opened',
     recentHint: 'Saved on this device so you can reopen albums without the code.',
     recentFrameCount: (count) => (count === 1 ? '1 photo' : `${count} photos`),
@@ -85,8 +91,19 @@ export const enMessages: GalleryMessages = {
     viewFrameAria: (frame) => `View frame ${frame}`,
     emptyTitle: 'No photos in this album yet',
     emptyDesc: 'Photos will appear here as soon as the photobooth finishes uploading.',
-    footerHint: 'Use arrow keys or swipe to browse frames',
+    retentionUntil: (date) => `Kept until ${date}`,
+    retentionSoon: (daysLeft) =>
+      daysLeft <= 1 ? 'Expires today · Save favorites' : `${daysLeft}d left · Save favorites`,
+    retentionFallback: 'Kept 30 days',
+    retentionDetail: (date) =>
+      date
+        ? `Photos stay online for 30 days (until ${date}) before auto-deletion for your privacy. Save your favorites to your device.`
+        : 'Photos stay online for 30 days before auto-deletion for your privacy. Save your favorites to your device.',
+    retentionToggleAria: 'View 30-day photo storage details',
+    footerHint: 'Auto-clears after 30 days · Use arrow keys or swipe to browse frames',
     openAnotherAlbum: 'Open another album',
+    openBoothAction: 'Shoot in Booth',
+    openBoothAria: 'Open ITMOment Booth to take new photobooth shots',
     sharedNotice: 'Choose “Save Image” / “Photos” in the share sheet to save to your photo library.',
     sharedModalNotice: 'Opened the share menu to save to Photos.',
     refreshError: 'Could not refresh photo. Please reload the page.',

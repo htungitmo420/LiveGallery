@@ -1,14 +1,22 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { AlbumViewer } from './components/AlbumViewer'
 import { LandingPage } from './components/LandingPage'
 import { SnowfallOverlay } from './components/SnowfallOverlay'
 import { ErrorState, LoadingState } from './components/StatusViews'
+import { SuiteTransitionVeil } from './components/SuiteSwitcher'
 import { type ThemeMode, useTheme } from './hooks/useTheme'
 import { LocaleProvider } from './i18n/LocaleContext'
 import { localizeErrorMessage } from './i18n/core'
 import { useLocale } from './i18n/useLocale'
 import { fetchAlbum, getShareCodeFromPath, type GalleryAlbum } from './lib/gallery'
+import {
+  buildBoothAppUrl,
+  consumeSuiteArrival,
+  preconnectSuiteOrigin,
+  prefersReducedMotion,
+  SUITE_TRANSITION_MS,
+} from './lib/suiteLinks'
 
 const loadDiyStudio = () =>
   import('./components/DiyPhotoboothStudio').then((mod) => ({ default: mod.DiyPhotoboothStudio }))
@@ -22,10 +30,18 @@ function AlbumRoute({
   code,
   theme,
   onToggleTheme,
+  boothUrl,
+  switchingToBooth,
+  arrivedFromBooth,
+  onSwitchToBooth,
 }: {
   code: string
   theme: ThemeMode
   onToggleTheme: () => void
+  boothUrl: string
+  switchingToBooth: boolean
+  arrivedFromBooth: boolean
+  onSwitchToBooth: () => void
 }) {
   const { locale, messages } = useLocale()
   const [album, setAlbum] = useState<GalleryAlbum | null>(null)
@@ -59,19 +75,81 @@ function AlbumRoute({
     )
   }
   if (!album) return <LoadingState code={code} onToggleTheme={onToggleTheme} theme={theme} />
-  return <AlbumViewer album={album} onRefresh={refresh} onToggleTheme={onToggleTheme} theme={theme} />
+  return (
+    <AlbumViewer
+      album={album}
+      arrivedFromBooth={arrivedFromBooth}
+      boothUrl={boothUrl}
+      onRefresh={refresh}
+      onSwitchToBooth={onSwitchToBooth}
+      onToggleTheme={onToggleTheme}
+      switchingToBooth={switchingToBooth}
+      theme={theme}
+    />
+  )
 }
 
 function LiveGalleryApp() {
-  const { messages } = useLocale()
+  const { locale, messages } = useLocale()
   const [theme, toggleTheme] = useTheme()
   const [pathname, setPathname] = useState(() => window.location.pathname)
+  const [arrivedFromBooth] = useState(() => consumeSuiteArrival('booth'))
+  const [veilMode, setVeilMode] = useState<'idle' | 'leaving' | 'arriving'>(() =>
+    arrivedFromBooth ? 'arriving' : 'idle',
+  )
+  const switchTimerRef = useRef<number | null>(null)
+  const boothUrl = buildBoothAppUrl({ locale, theme, from: 'gallery' })
 
   useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname)
+    const onPageShow = () => {
+      if (switchTimerRef.current !== null) {
+        window.clearTimeout(switchTimerRef.current)
+        switchTimerRef.current = null
+      }
+      setVeilMode((current) => (current === 'leaving' ? 'idle' : current))
+    }
     window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      window.removeEventListener('popstate', onPopState)
+      window.removeEventListener('pageshow', onPageShow)
+    }
   }, [])
+
+  useEffect(() => {
+    if (veilMode !== 'arriving') return
+    const timer = window.setTimeout(() => setVeilMode('idle'), 300)
+    return () => window.clearTimeout(timer)
+  }, [veilMode])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => preconnectSuiteOrigin(boothUrl), 1200)
+    return () => window.clearTimeout(timer)
+  }, [boothUrl])
+
+  useEffect(
+    () => () => {
+      if (switchTimerRef.current !== null) {
+        window.clearTimeout(switchTimerRef.current)
+      }
+    },
+    [],
+  )
+
+  const switchToBooth = useCallback(() => {
+    if (veilMode === 'leaving') return
+    preconnectSuiteOrigin(boothUrl)
+    if (prefersReducedMotion()) {
+      window.location.assign(boothUrl)
+      return
+    }
+    setVeilMode('leaving')
+    switchTimerRef.current = window.setTimeout(() => {
+      switchTimerRef.current = null
+      window.location.assign(boothUrl)
+    }, SUITE_TRANSITION_MS)
+  }, [boothUrl, veilMode])
 
   const navigate = useCallback((nextPath: string) => {
     if (window.location.pathname !== nextPath) {
@@ -82,12 +160,22 @@ function LiveGalleryApp() {
 
   const shareCode = getShareCodeFromPath(pathname)
   const snowOverlay = theme === 'winter' ? <SnowfallOverlay /> : null
+  const suiteVeil = <SuiteTransitionVeil mode={veilMode} />
 
   if (shareCode) {
     return (
       <>
         {snowOverlay}
-        <AlbumRoute code={shareCode} onToggleTheme={toggleTheme} theme={theme} />
+        <AlbumRoute
+          arrivedFromBooth={arrivedFromBooth}
+          boothUrl={boothUrl}
+          code={shareCode}
+          onSwitchToBooth={switchToBooth}
+          onToggleTheme={toggleTheme}
+          switchingToBooth={veilMode === 'leaving'}
+          theme={theme}
+        />
+        {suiteVeil}
       </>
     )
   }
@@ -115,6 +203,7 @@ function LiveGalleryApp() {
             theme={theme}
           />
         </Suspense>
+        {suiteVeil}
       </>
     )
   }
@@ -123,11 +212,16 @@ function LiveGalleryApp() {
     <>
       {snowOverlay}
       <LandingPage
+        arrivedFromBooth={arrivedFromBooth}
+        boothUrl={boothUrl}
         onOpenCreate={() => navigate('/create')}
         onPrefetchCreate={() => void loadDiyStudio()}
+        onSwitchToBooth={switchToBooth}
         onToggleTheme={toggleTheme}
+        switchingToBooth={veilMode === 'leaving'}
         theme={theme}
       />
+      {suiteVeil}
     </>
   )
 }

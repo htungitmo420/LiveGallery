@@ -2,6 +2,10 @@
    Khoảnh Khắc LiveGallery: 35mm Darkroom & Archival Contact-Sheet Styles
    ========================================================================== */
 
+@view-transition {
+  navigation: auto;
+}
+
 @keyframes stage-enter {
   from {
     opacity: 0;
@@ -127,6 +131,190 @@
   font-size: 12px;
   font-weight: 500;
   padding-right: 12px;
+}
+
+.header-divider {
+  color: var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 400;
+  user-select: none;
+}
+
+/* Architectural 35mm Dual-Mode Switcher (Booth ⇄ Gallery) */
+.suite-dial {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  display: inline-grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 2px;
+  position: relative;
+}
+.suite-dial__thumb {
+  background: var(--surface-2);
+  border-radius: calc(var(--radius-sm) - 2px);
+  bottom: 2px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  left: 2px;
+  pointer-events: none;
+  position: absolute;
+  top: 2px;
+  transform: translateX(0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: calc(50% - 2px);
+}
+:root[data-theme='light'] .suite-dial {
+  background: var(--surface-2);
+}
+:root[data-theme='light'] .suite-dial__thumb {
+  background: var(--surface);
+}
+.suite-dial[data-active='gallery'] .suite-dial__thumb {
+  transform: translateX(100%);
+}
+.suite-dial__item {
+  align-items: center;
+  border-radius: calc(var(--radius-sm) - 2px);
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 600;
+  justify-content: center;
+  letter-spacing: 0.01em;
+  min-height: 28px;
+  min-width: 66px;
+  padding: 0 11px;
+  position: relative;
+  text-decoration: none;
+  transition: color 180ms ease;
+  user-select: none;
+  white-space: nowrap;
+  z-index: 1;
+}
+.suite-dial__item:hover:not(.is-active) {
+  color: var(--ink);
+}
+.suite-dial__item.is-active {
+  color: var(--ink);
+  font-weight: 700;
+}
+.suite-dial__item.is-active::before {
+  background: var(--accent);
+  border-radius: 50%;
+  content: '';
+  flex-shrink: 0;
+  height: 5px;
+  margin-right: 6px;
+  width: 5px;
+}
+.suite-dial--compact .suite-dial__item {
+  font-size: 11.5px;
+  min-height: 30px;
+  min-width: 74px;
+  padding: 0 12px;
+}
+
+/* Smooth Darkroom Shutter Veil for Cross-App Navigation */
+@keyframes suite-veil-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes suite-veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes suite-bar-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+.suite-veil {
+  align-items: center;
+  background: var(--bg);
+  display: grid;
+  inset: 0;
+  place-items: center;
+  position: fixed;
+  z-index: 9999;
+}
+.suite-veil--leaving {
+  animation: suite-veil-in 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.suite-veil--arriving {
+  animation: suite-veil-out 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+}
+.suite-veil__frame {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 224px;
+  padding: 28px 34px;
+  position: relative;
+  text-align: center;
+}
+.suite-veil__mark {
+  align-items: center;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--accent-ink);
+  display: inline-flex;
+  height: 46px;
+  justify-content: center;
+  margin-bottom: 2px;
+  width: 46px;
+}
+.suite-veil__title {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.suite-veil__subtitle {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+.suite-veil__bar {
+  background: var(--line);
+  border-radius: 999px;
+  display: block;
+  height: 2px;
+  margin-top: 6px;
+  overflow: hidden;
+  width: 112px;
+}
+.suite-veil__bar i {
+  animation: suite-bar-sweep 900ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background: var(--accent);
+  border-radius: 999px;
+  display: block;
+  height: 100%;
+  width: 46%;
 }
 
 .theme-toggle {

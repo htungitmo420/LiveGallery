@@ -341,6 +341,15 @@
     flex-basis: 64px;
     height: 48px;
   }
+  .gallery--album .album-retention-note {
+    margin: 0;
+  }
+  .gallery--album .album-retention-footnote {
+    display: flex;
+  }
+  .gallery--album .album-mobile-links {
+    display: flex;
+  }
   .gallery--album .gallery__footer {
     display: none;
   }
@@ -348,12 +357,30 @@
 
 @media (max-width: 560px) {
   .landing__header {
+    flex-wrap: wrap;
     gap: 8px;
     min-height: 60px;
+    padding: 6px 0 8px;
+  }
+  .landing__brand-group {
+    display: contents;
+  }
+  .landing__header .header-divider {
+    display: none;
   }
   .landing__header .brand {
     flex: 1 1 auto;
     min-width: 0;
+    order: 1;
+  }
+  .landing__header .header-tools {
+    order: 2;
+  }
+  .landing__header .suite-dial {
+    margin: 2px auto 0;
+    max-width: 220px;
+    order: 3;
+    width: 100%;
   }
   .landing__header .brand small {
     display: none;

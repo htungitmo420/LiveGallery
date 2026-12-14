@@ -16,6 +16,12 @@ function isThemeMode(value: unknown): value is ThemeMode {
 
 function getInitialTheme(): ThemeMode {
   try {
+    const queryTheme = new URLSearchParams(window.location.search).get('theme')
+    if (isThemeMode(queryTheme)) return queryTheme
+  } catch {
+    /* Ignore malformed query string. */
+  }
+  try {
     const domTheme = document.documentElement.dataset.theme
     if (isThemeMode(domTheme)) return domTheme
     const stored = localStorage.getItem(THEME_STORAGE_KEY)

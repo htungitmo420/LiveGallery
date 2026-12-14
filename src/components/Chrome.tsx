@@ -16,9 +16,12 @@ export function CameraMark({ size = 20 }: { size?: number }) {
 
 export type IconName =
   | 'arrow-left'
+  | 'arrow-up-right'
+  | 'camera'
   | 'check'
   | 'chevron-left'
   | 'chevron-right'
+  | 'clock'
   | 'copy'
   | 'decor'
   | 'download'
@@ -33,9 +36,23 @@ export type IconName =
 
 const ICON_PATHS: Record<IconName, ReactNode> = {
   'arrow-left': <path d="m14 18-6-6 6-6M8 12h11" />,
+  'arrow-up-right': <path d="M7 17 17 7M9 7h8v8" />,
+  camera: (
+    <>
+      <rect height="14" rx="2" width="19" x="2.5" y="6.5" />
+      <path d="M8 6.5 10 3.5h4l2 3" />
+      <circle cx="12" cy="13.5" r="3.5" />
+    </>
+  ),
   check: <path d="M5 12.5 9.5 17 19 7.5" />,
   'chevron-left': <path d="m15 18-6-6 6-6" />,
   'chevron-right': <path d="m9 18 6-6-6-6" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5v4.5l3 2" />
+    </>
+  ),
   copy: (
     <>
       <rect height="13" rx="1.5" width="13" x="9" y="9" />
@@ -117,7 +134,13 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   )
 }
 
-export function BrandLogo({ compact = false }: { compact?: boolean }) {
+export function BrandLogo({
+  compact = false,
+  hideSubtitle = false,
+}: {
+  compact?: boolean
+  hideSubtitle?: boolean
+}) {
   const { messages } = useLocale()
   return (
     <a
@@ -128,7 +151,7 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
       <span aria-hidden="true" className="brand__mark"><CameraMark size={20} /></span>
       <span className={compact ? undefined : 'brand__text'}>
         <strong>ITMOment</strong>
-        <small>GALLERY</small>
+        {!hideSubtitle && <small>GALLERY</small>}
       </span>
     </a>
   )

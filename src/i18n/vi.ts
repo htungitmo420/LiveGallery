@@ -14,7 +14,12 @@ export const viMessages: GalleryMessages = {
     lightShort: 'Sáng',
   },
   landing: {
-    privacyNote: 'Ảnh riêng tư theo mã chia sẻ',
+    privacyNote: 'Ảnh riêng tư theo mã · Tự động lưu 30 ngày',
+    suiteNavAria: 'Chuyển chế độ ITMOment',
+    boothModeLabel: 'Booth',
+    galleryModeLabel: 'Gallery',
+    openBoothAria: 'Chuyển sang ITMOment Booth để chụp photobooth',
+    switchingToBooth: 'Đang mở ITMOment Booth…',
     heroTitleLine1: 'Mở cuộn phim',
     heroTitleLine2: 'của bạn.',
     heroLead: 'Nhập mã in trên ảnh photobooth hoặc quét QR tại quầy để xem lại toàn bộ bản chụp, trang trí sticker và lưu ảnh gốc trực tiếp về điện thoại.',
@@ -23,6 +28,7 @@ export const viMessages: GalleryMessages = {
     claimPlaceholder: 'Ví dụ: D44092',
     claimSubmit: 'Mở album',
     claimInvalid: 'Mã album gồm ít nhất 6 ký tự (chữ cái, số, dấu gạch ngang hoặc gạch dưới).',
+    claimRetentionHint: 'Cuộn phim được giữ trong 30 ngày rồi tự xóa để bảo vệ quyền riêng tư.',
     recentTitle: 'Album đã mở gần đây',
     recentHint: 'Tự động lưu trên máy này để mở lại nhanh mà không cần nhớ mã.',
     recentFrameCount: (count) => `${count} ảnh`,
@@ -85,8 +91,19 @@ export const viMessages: GalleryMessages = {
     viewFrameAria: (frame) => `Xem khung ảnh ${frame}`,
     emptyTitle: 'Album chưa có ảnh',
     emptyDesc: 'Ảnh mới sẽ xuất hiện tại đây ngay sau khi máy photobooth tải lên.',
-    footerHint: 'Dùng phím mũi tên hoặc vuốt để chuyển khung ảnh',
+    retentionUntil: (date) => `Lưu đến ${date}`,
+    retentionSoon: (daysLeft) =>
+      daysLeft <= 1 ? 'Hết hạn hôm nay · Nhớ lưu về máy' : `Còn ${daysLeft} ngày · Nhớ lưu về máy`,
+    retentionFallback: 'Lưu trong 30 ngày',
+    retentionDetail: (date) =>
+      date
+        ? `Ảnh được giữ trong 30 ngày (đến ${date}) rồi tự động xóa để bảo vệ quyền riêng tư. Hãy lưu ảnh yêu thích về máy nhé.`
+        : 'Ảnh được giữ trong 30 ngày rồi tự động xóa để bảo vệ quyền riêng tư. Hãy lưu ảnh yêu thích về máy nhé.',
+    retentionToggleAria: 'Xem thông tin thời hạn lưu ảnh 30 ngày',
+    footerHint: 'Ảnh tự động xóa sau 30 ngày · Dùng phím mũi tên hoặc vuốt để chuyển khung',
     openAnotherAlbum: 'Mở album khác',
+    openBoothAction: 'Chụp tại Booth',
+    openBoothAria: 'Mở ITMOment Booth để chụp ảnh photobooth mới',
     sharedNotice: 'Chọn “Lưu hình ảnh” / “Ảnh” trên menu vừa mở để lưu vào bộ sưu tập Ảnh.',
     sharedModalNotice: 'Đã mở menu lưu ảnh vào bộ sưu tập Ảnh.',
     refreshError: 'Không thể làm mới ảnh. Hãy thử tải lại trang.',

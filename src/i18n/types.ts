@@ -30,6 +30,11 @@ export interface GalleryMessages {
   }
   landing: {
     privacyNote: string
+    suiteNavAria: string
+    boothModeLabel: string
+    galleryModeLabel: string
+    openBoothAria: string
+    switchingToBooth: string
     heroTitleLine1: string
     heroTitleLine2: string
     heroLead: string
@@ -38,6 +43,7 @@ export interface GalleryMessages {
     claimPlaceholder: string
     claimSubmit: string
     claimInvalid: string
+    claimRetentionHint: string
     recentTitle: string
     recentHint: string
     recentFrameCount: (count: number) => string
@@ -100,8 +106,15 @@ export interface GalleryMessages {
     viewFrameAria: (frame: string) => string
     emptyTitle: string
     emptyDesc: string
+    retentionUntil: (date: string) => string
+    retentionSoon: (daysLeft: number) => string
+    retentionFallback: string
+    retentionDetail: (date: string | null) => string
+    retentionToggleAria: string
     footerHint: string
     openAnotherAlbum: string
+    openBoothAction: string
+    openBoothAria: string
     sharedNotice: string
     sharedModalNotice: string
     refreshError: string
