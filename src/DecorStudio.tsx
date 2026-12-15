@@ -24,6 +24,7 @@ import { readStoredDecor, writeStoredDecor } from './decor/storage'
 import { localizeErrorMessage } from './i18n/core'
 import { localizeStickerName } from './i18n/stickers'
 import { useLocale } from './i18n/useLocale'
+import { trackGalleryEvent } from './lib/analytics'
 import type { GalleryAlbum } from './lib/gallery'
 import {
   deleteLocalBackground,
@@ -265,6 +266,13 @@ export function DecorStudio({ album, onClose }: Props) {
         ? await renderCollage(base.url, stickers, collage)
         : await renderDecoratedStrip(base.url, stickers)
       const outcome = await downloadCanvas(canvas, mode === 'background' ? 'livegallery-collage' : 'livegallery-sticker')
+      if (outcome.status !== 'cancelled') {
+        trackGalleryEvent({
+          eventType: 'decor_export',
+          shareCode: album.shareCode,
+          locale,
+        })
+      }
       if (outcome.status === 'manual' && outcome.previewUrl) {
         setManualSave({
           file: outcome.file,

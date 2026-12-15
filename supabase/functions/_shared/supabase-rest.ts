@@ -79,6 +79,26 @@ export async function postgrestRpc<T>(
   return { data, error: null }
 }
 
+export async function postgrestInsert(
+  config: SupabaseRestConfig,
+  table: string,
+  row: Record<string, unknown>,
+): Promise<SupabaseRestResult<void>> {
+  const base = baseUrl(config)
+  const response = await fetch(`${base}/rest/v1/${table}`, {
+    method: 'POST',
+    headers: baseHeaders(config, {
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    }),
+    body: JSON.stringify(row),
+  })
+  if (!response.ok) {
+    return { data: null, error: await parseRestError(response) }
+  }
+  return { data: undefined, error: null }
+}
+
 export async function postgrestDelete<T>(
   config: SupabaseRestConfig,
   table: string,

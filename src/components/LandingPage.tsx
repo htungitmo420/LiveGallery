@@ -17,7 +17,9 @@ export function LandingPage({
   theme,
   onToggleTheme,
   onOpenCreate,
+  onOpenStats,
   onPrefetchCreate,
+  onPrefetchStats,
   boothUrl,
   switchingToBooth,
   arrivedFromBooth = false,
@@ -26,7 +28,9 @@ export function LandingPage({
   theme: ThemeMode
   onToggleTheme: () => void
   onOpenCreate: () => void
+  onOpenStats: () => void
   onPrefetchCreate?: () => void
+  onPrefetchStats?: () => void
   boothUrl: string
   switchingToBooth: boolean
   arrivedFromBooth?: boolean
@@ -250,7 +254,24 @@ export function LandingPage({
           <Icon name="camera" size={13} />
           <span>{messages.landing.footerBrand}</span>
         </a>
-        <span className="footer-mono">{messages.landing.footerMono}</span>
+        <div className="landing__footer-right">
+          <a
+            className="footer-suite-link"
+            href="/stats"
+            onClick={(event) => {
+              if (isModifiedClick(event)) return
+              event.preventDefault()
+              onOpenStats()
+            }}
+            onFocus={() => onPrefetchStats?.()}
+            onPointerEnter={() => onPrefetchStats?.()}
+          >
+            <Icon name="bar-chart" size={13} />
+            <span>{messages.landing.footerStats}</span>
+          </a>
+          <span aria-hidden="true">·</span>
+          <span className="footer-mono">{messages.landing.footerMono}</span>
+        </div>
       </footer>
     </div>
   )

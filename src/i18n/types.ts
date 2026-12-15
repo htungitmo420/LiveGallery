@@ -58,6 +58,7 @@ export interface GalleryMessages {
     mediaTag: string
     footerBrand: string
     footerMono: string
+    footerStats: string
   }
   status: {
     loadingTitle: string
@@ -275,5 +276,53 @@ export interface GalleryMessages {
     layouts: Record<DiyLayoutId, { name: string; slotsLabel: string }>
     filters: Record<DiyFilterId, string>
     builtinFrames: Record<string, string>
+  }
+  stats: {
+    pageTag: string
+    title: string
+    subtitle: string
+    backHome: string
+    openingStats: string
+    refresh: string
+    refreshing: string
+    copyRecap: string
+    copiedRecap: string
+    exportCsv: string
+    updatedAt: (time: string) => string
+    ranges: {
+      '1d': string
+      '7d': string
+      '30d': string
+      all: string
+    }
+    kpiRolls: string
+    kpiRollsMeta: (boothDownloads: number, activeAlbums: number) => string
+    kpiOpens: string
+    kpiOpensMeta: (opensPerAlbum: number | null) => string
+    kpiDownloads: string
+    kpiDownloadsMeta: (single: number, saveAll: number, decor: number) => string
+    kpiStories: string
+    kpiStoriesMeta: (diy: number, storage: string) => string
+    rateOfOpens: (pct: number) => string
+    noOpensYet: string
+    topFramesTitle: string
+    topFramesHint: string
+    topFramesEmpty: string
+    usesUnit: (count: number) => string
+    timelineTitle: string
+    timelineLegendAlbums: string
+    timelineLegendDownloads: string
+    timelineLegendStories: string
+    timelineEmpty: string
+    layoutsTitle: string
+    filtersTitle: string
+    localesTitle: string
+    breakdownEmpty: string
+    passcodeTitle: string
+    passcodeDesc: string
+    passcodePlaceholder: string
+    passcodeSubmit: string
+    loadError: string
+    retry: string
   }
 }

@@ -21,9 +21,21 @@ import {
 const loadDiyStudio = () =>
   import('./components/DiyPhotoboothStudio').then((mod) => ({ default: mod.DiyPhotoboothStudio }))
 const DiyPhotoboothStudio = lazy(loadDiyStudio)
+const loadEventAnalytics = () =>
+  import('./components/EventAnalyticsPage').then((mod) => ({ default: mod.EventAnalyticsPage }))
+const EventAnalyticsPage = lazy(loadEventAnalytics)
 
 function isCreateRoute(pathname: string): boolean {
   return pathname === '/create' || pathname === '/create/'
+}
+
+function isStatsRoute(pathname: string): boolean {
+  return (
+    pathname === '/stats'
+    || pathname === '/stats/'
+    || pathname === '/analytics'
+    || pathname === '/analytics/'
+  )
 }
 
 function AlbumRoute({
@@ -208,6 +220,34 @@ function LiveGalleryApp() {
     )
   }
 
+  if (isStatsRoute(pathname)) {
+    return (
+      <>
+        {snowOverlay}
+        <Suspense
+          fallback={(
+            <div className="status-card" style={{ margin: '48px auto' }}>
+              <div className="film-loader" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+              <h1>{messages.stats.openingStats}</h1>
+            </div>
+          )}
+        >
+          <EventAnalyticsPage
+            onBackHome={() => navigate('/')}
+            onToggleTheme={toggleTheme}
+            theme={theme}
+          />
+        </Suspense>
+        {suiteVeil}
+      </>
+    )
+  }
+
   return (
     <>
       {snowOverlay}
@@ -215,7 +255,9 @@ function LiveGalleryApp() {
         arrivedFromBooth={arrivedFromBooth}
         boothUrl={boothUrl}
         onOpenCreate={() => navigate('/create')}
+        onOpenStats={() => navigate('/stats')}
         onPrefetchCreate={() => void loadDiyStudio()}
+        onPrefetchStats={() => void loadEventAnalytics()}
         onSwitchToBooth={switchToBooth}
         onToggleTheme={toggleTheme}
         switchingToBooth={veilMode === 'leaving'}

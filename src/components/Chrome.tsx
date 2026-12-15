@@ -17,6 +17,7 @@ export function CameraMark({ size = 20 }: { size?: number }) {
 export type IconName =
   | 'arrow-left'
   | 'arrow-up-right'
+  | 'bar-chart'
   | 'camera'
   | 'check'
   | 'chevron-left'
@@ -30,6 +31,7 @@ export type IconName =
   | 'image'
   | 'moon'
   | 'qr'
+  | 'refresh'
   | 'snowflake'
   | 'sun'
   | 'video'
@@ -37,6 +39,7 @@ export type IconName =
 const ICON_PATHS: Record<IconName, ReactNode> = {
   'arrow-left': <path d="m14 18-6-6 6-6M8 12h11" />,
   'arrow-up-right': <path d="M7 17 17 7M9 7h8v8" />,
+  'bar-chart': <path d="M4.5 19.5h15M7.5 16v-5M12 16V7.5M16.5 16v-8.5" />,
   camera: (
     <>
       <rect height="14" rx="2" width="19" x="2.5" y="6.5" />
@@ -94,6 +97,12 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
       <rect height="6.5" width="6.5" x="14" y="3.5" />
       <rect height="6.5" width="6.5" x="3.5" y="14" />
       <path d="M14 14h2.5v2.5H14zM19 14h1.5M14 19.5h3M19 17.5v3" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M20 11a8 8 0 1 0 2 5.3" />
+      <path d="M20 4.5V11h-6.5" />
     </>
   ),
   snowflake: (

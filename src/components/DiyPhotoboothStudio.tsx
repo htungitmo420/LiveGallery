@@ -30,6 +30,7 @@ import type {
   DiyLayoutId,
   DiyLocalPhoto,
 } from '../lib/diy/types'
+import { trackGalleryEvent } from '../lib/analytics'
 import { padFrame } from '../lib/format'
 import {
   normalizeMediaFileName,
@@ -342,6 +343,16 @@ export function DiyPhotoboothStudio({ theme, onToggleTheme, onBackHome }: Props)
       const fileName = normalizeMediaFileName(`photobooth-${Date.now()}`, 'image/jpeg', 'photobooth')
       const file = new File([blob], fileName, { type: 'image/jpeg', lastModified: Date.now() })
       const outcome = await saveMediaFileToDevice(file)
+      if (outcome.status !== 'cancelled') {
+        trackGalleryEvent({
+          eventType: 'diy_export',
+          frameId: activeFrame?.id,
+          frameName: activeFrame?.name,
+          layoutId,
+          filterId: filter,
+          locale,
+        })
+      }
       if (outcome.status === 'manual' && outcome.previewUrl) {
         setManualSave({
           file: outcome.file,

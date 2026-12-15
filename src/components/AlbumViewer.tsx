@@ -11,6 +11,7 @@ import type { ThemeMode } from '../hooks/useTheme'
 import { localizeErrorMessage } from '../i18n/core'
 import { useLocale } from '../i18n/useLocale'
 import type { ManualSaveState } from '../SavePhotoModal'
+import { trackAlbumOpenOnce, trackGalleryEvent } from '../lib/analytics'
 import { formatAlbumDate, formatShortExpiryDate, getAlbumRetentionInfo, padFrame } from '../lib/format'
 import {
   buildAlbumPath,
@@ -145,7 +146,8 @@ export function AlbumViewer({
 
   useEffect(() => {
     recordRecentAlbum(album)
-  }, [album])
+    trackAlbumOpenOnce(album.shareCode, locale)
+  }, [album, locale])
 
   // Wait until the hero image finishes painting before warming the active photo download cache,
   // so nothing competes with the hero image on 4G connections. DecorStudio loads on demand
@@ -200,6 +202,13 @@ export function AlbumViewer({
   }
 
   const applySaveOutcome = (outcome: SaveMediaOutcome) => {
+    if (outcome.status !== 'cancelled') {
+      trackGalleryEvent({
+        eventType: 'photo_download',
+        shareCode: album.shareCode,
+        locale,
+      })
+    }
     if (outcome.status === 'manual' && outcome.previewUrl) {
       setManualSave({
         file: outcome.file,
@@ -214,6 +223,13 @@ export function AlbumViewer({
   }
 
   const applySaveAllOutcome = (outcome: SaveAllMediaOutcome) => {
+    if (outcome.status !== 'cancelled') {
+      trackGalleryEvent({
+        eventType: 'save_all',
+        shareCode: album.shareCode,
+        locale,
+      })
+    }
     if (outcome.status === 'ready-to-share' || outcome.status === 'manual') {
       setSaveAllModal({
         mode: outcome.status,
@@ -293,6 +309,13 @@ export function AlbumViewer({
     const runExport = async (target: GalleryMedia) => {
       const storyFile = await exportStoryVideoFile(target, album.title)
       const outcome = await saveMediaFileToDevice(storyFile)
+      if (outcome.status !== 'cancelled') {
+        trackGalleryEvent({
+          eventType: 'story_export',
+          shareCode: album.shareCode,
+          locale,
+        })
+      }
       if (outcome.status === 'manual' && outcome.previewUrl) {
         setManualSave({
           file: outcome.file,

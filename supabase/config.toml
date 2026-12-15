@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.album-publish]
 verify_jwt = false
+
+[functions.event-analytics]
+verify_jwt = false
